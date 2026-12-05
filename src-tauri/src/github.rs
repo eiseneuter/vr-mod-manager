@@ -134,7 +134,7 @@ fn parse_release_json(json: &Value) -> GitHubReleaseInfo {
 pub async fn fetch_latest_release(repo: &str, force_refresh: bool) -> Result<GitHubReleaseInfo, String> {
     let clean_repo = clean_repo_slug(repo);
     if clean_repo.is_empty() || !clean_repo.contains('/') {
-        return Err("Ungültiges GitHub-Repository".to_string());
+        return Err(tr!("Ungültiges GitHub-Repository", "Invalid GitHub repository"));
     }
 
     if !force_refresh {
@@ -172,24 +172,24 @@ pub async fn fetch_latest_release(repo: &str, force_refresh: bool) -> Result<Git
             .map_err(|e| format!("GitHub-Verbindungsfehler: {}", e))?;
 
         if list_resp.status().as_u16() == 403 {
-            return Err("GitHub API-Rate-Limit erreicht. Bitte später erneut prüfen.".to_string());
+            return Err(tr!("GitHub API-Rate-Limit erreicht. Bitte später erneut prüfen.", "GitHub API rate limit reached. Please check again later."));
         }
         if !list_resp.status().is_success() {
-            return Err("Kein veröffentlichtes Release auf GitHub gefunden.".to_string());
+            return Err(tr!("Kein veröffentlichtes Release auf GitHub gefunden.", "No published release found on GitHub."));
         }
 
         let arr: Value = list_resp.json().await.map_err(|e| e.to_string())?;
         let Some(items) = arr.as_array() else {
-            return Err("Kein veröffentlichtes Release auf GitHub gefunden.".to_string());
+            return Err(tr!("Kein veröffentlichtes Release auf GitHub gefunden.", "No published release found on GitHub."));
         };
         let Some(first_valid) = items.iter().find(|r| !r["draft"].as_bool().unwrap_or(false)) else {
-            return Err("Kein veröffentlichtes Release auf GitHub gefunden.".to_string());
+            return Err(tr!("Kein veröffentlichtes Release auf GitHub gefunden.", "No published release found on GitHub."));
         };
         first_valid.clone()
     } else if resp.status().as_u16() == 403 {
-        return Err("GitHub API-Rate-Limit erreicht. Bitte später erneut prüfen.".to_string());
+        return Err(tr!("GitHub API-Rate-Limit erreicht. Bitte später erneut prüfen.", "GitHub API rate limit reached. Please check again later."));
     } else {
-        return Err(format!("GitHub API-Fehler (Status {})", resp.status()));
+        return Err(tr!("GitHub API-Fehler (Status {})", "GitHub API error (status {})", resp.status()));
     };
 
     let info = parse_release_json(&release_json);
@@ -207,7 +207,7 @@ static RELEASE_LIST_CACHE: LazyLock<Mutex<HashMap<String, Vec<GitHubReleaseInfo>
 pub async fn fetch_releases(repo: &str, per_page: u32, force_refresh: bool) -> Result<Vec<GitHubReleaseInfo>, String> {
     let clean_repo = clean_repo_slug(repo);
     if clean_repo.is_empty() || !clean_repo.contains('/') {
-        return Err("Ungültiges GitHub-Repository".to_string());
+        return Err(tr!("Ungültiges GitHub-Repository", "Invalid GitHub repository"));
     }
     let per_page = per_page.clamp(1, 50);
     let cache_key = format!("{}#{}", clean_repo, per_page);
@@ -235,9 +235,9 @@ pub async fn fetch_releases(repo: &str, per_page: u32, force_refresh: bool) -> R
         .map_err(|e| format!("GitHub-Verbindungsfehler: {}", e))?;
 
     match resp.status().as_u16() {
-        403 | 429 => return Err("GitHub API-Rate-Limit erreicht. Bitte später erneut prüfen.".to_string()),
-        404 => return Err(format!("Repository '{}' nicht gefunden.", clean_repo)),
-        s if !(200..300).contains(&s) => return Err(format!("GitHub API-Fehler (Status {})", s)),
+        403 | 429 => return Err(tr!("GitHub API-Rate-Limit erreicht. Bitte später erneut prüfen.", "GitHub API rate limit reached. Please check again later.")),
+        404 => return Err(tr!("Repository '{}' nicht gefunden.", "Repository '{}' not found.", clean_repo)),
+        s if !(200..300).contains(&s) => return Err(tr!("GitHub API-Fehler (Status {})", "GitHub API error (status {})", s)),
         _ => {}
     }
 
@@ -272,11 +272,11 @@ pub async fn download_release_asset(
         || url_trimmed.starts_with("https://codeload.github.com/")
         || url_trimmed.starts_with("https://release-assets.githubusercontent.com/"))
     {
-        return Err("Ungültige Download-URL (nur offizielle GitHub-Releases erlaubt).".to_string());
+        return Err(tr!("Ungültige Download-URL (nur offizielle GitHub-Releases erlaubt).", "Invalid download URL (only official GitHub releases are allowed)."));
     }
 
     fs::create_dir_all(target_dir)
-        .map_err(|e| format!("Zielordner konnte nicht erstellt werden: {}", e))?;
+        .map_err(|e| tr!("Zielordner konnte nicht erstellt werden: {}", "Could not create the target folder: {}", e))?;
 
     let client = reqwest::Client::builder()
         .user_agent("VR-Mod-Manager/1.0")
@@ -288,16 +288,16 @@ pub async fn download_release_asset(
         .get(url_trimmed)
         .send()
         .await
-        .map_err(|e| format!("Download fehlgeschlagen: {}", e))?;
+        .map_err(|e| tr!("Download fehlgeschlagen: {}", "Download failed: {}", e))?;
 
     if !resp.status().is_success() {
-        return Err(format!("Download fehlgeschlagen (HTTP {})", resp.status()));
+        return Err(tr!("Download fehlgeschlagen (HTTP {})", "Download failed (HTTP {})", resp.status()));
     }
 
     let bytes = resp
         .bytes()
         .await
-        .map_err(|e| format!("Fehler beim Empfangen der Datei: {}", e))?;
+        .map_err(|e| tr!("Fehler beim Empfangen der Datei: {}", "Failed to receive the file: {}", e))?;
 
     let safe_name = sanitize_filename(file_name);
     let mut final_name = safe_name.clone();
@@ -325,11 +325,11 @@ pub async fn download_release_asset(
     let temp_path = target_dir.join(format!("{}.part", final_name));
 
     fs::write(&temp_path, &bytes)
-        .map_err(|e| format!("Datei konnte nicht gespeichert werden: {}", e))?;
+        .map_err(|e| tr!("Datei konnte nicht gespeichert werden: {}", "Could not save the file: {}", e))?;
 
     if let Err(_) = fs::rename(&temp_path, &final_path) {
         fs::write(&final_path, &bytes)
-            .map_err(|e| format!("Datei konnte nicht gespeichert werden: {}", e))?;
+            .map_err(|e| tr!("Datei konnte nicht gespeichert werden: {}", "Could not save the file: {}", e))?;
         let _ = fs::remove_file(&temp_path);
     }
 
@@ -352,7 +352,7 @@ pub fn clean_repo_slug(raw: &str) -> String {
 pub async fn fetch_readme(repo: &str) -> Result<String, String> {
     let clean_repo = clean_repo_slug(repo);
     if clean_repo.is_empty() {
-        return Err("Ungültiges Repository".to_string());
+        return Err(tr!("Ungültiges Repository", "Invalid repository"));
     }
 
     // Check in-memory cache first
@@ -417,5 +417,5 @@ pub async fn fetch_readme(repo: &str) -> Result<String, String> {
         }
     }
 
-    Err(format!("Keine Readme für '{}' gefunden", clean_repo))
+    Err(tr!("Keine Readme für '{}' gefunden", "No readme found for '{}'", clean_repo))
 }

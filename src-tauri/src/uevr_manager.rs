@@ -239,7 +239,7 @@ pub fn get_info(vr_mods_root: &Path) -> UevrManagerInfo {
 pub fn extract_local_archive(vr_mods_root: &Path, archive_path: &str) -> Result<String, String> {
     let archive = PathBuf::from(archive_path);
     if !archive.exists() {
-        return Err(format!("Archiv nicht gefunden: {}", archive_path));
+        return Err(tr!("Archiv nicht gefunden: {}", "Archive not found: {}", archive_path));
     }
     let stem = archive
         .file_stem()
@@ -248,8 +248,9 @@ pub fn extract_local_archive(vr_mods_root: &Path, archive_path: &str) -> Result<
     let target = versions_dir(vr_mods_root).join(stem.trim());
     crate::installer::extract_archive(&archive, &target)?;
     if find_injector_in(&target).is_none() {
-        return Err(format!(
+        return Err(tr!(
             "Entpackt nach '{}', aber keine UEVRInjector.exe gefunden.",
+            "Extracted to '{}', but no UEVRInjector.exe found.",
             target.display()
         ));
     }
@@ -278,8 +279,9 @@ pub async fn download_and_extract(
     extract_res?;
 
     if find_injector_in(&target).is_none() {
-        return Err(format!(
+        return Err(tr!(
             "'{}' entpackt, aber keine UEVRInjector.exe gefunden.",
+            "'{}' extracted, but no UEVRInjector.exe found.",
             folder_name
         ));
     }
@@ -306,7 +308,7 @@ pub fn spawn_injector(injector_path: &Path, attach_target: Option<&str>, as_admi
         Ok(_) => Ok(true),
         // ERROR_ELEVATION_REQUIRED (740): fall back to elevated start
         Err(e) if e.raw_os_error() == Some(740) => crate::spawn_injector_as_admin(injector_path, attach_target),
-        Err(e) => Err(format!("Fehler beim Starten von UEVR Injector: {}", e)),
+        Err(e) => Err(tr!("Fehler beim Starten von UEVR Injector: {}", "Failed to start UEVR Injector: {}", e)),
     }
 }
 

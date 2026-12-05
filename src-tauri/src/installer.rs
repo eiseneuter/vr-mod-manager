@@ -26,7 +26,7 @@ fn get_7z_path() -> Option<PathBuf> {
 
 pub fn extract_archive(archive_path: &Path, target_dir: &Path) -> Result<(), String> {
     if !target_dir.exists() {
-        fs::create_dir_all(target_dir).map_err(|e| format!("Konnte Zielverzeichnis nicht erstellen: {}", e))?;
+        fs::create_dir_all(target_dir).map_err(|e| tr!("Konnte Zielverzeichnis nicht erstellen: {}", "Could not create the target folder: {}", e))?;
     }
 
     if let Some(seven_zip) = get_7z_path() {
@@ -38,7 +38,7 @@ pub fn extract_archive(archive_path: &Path, target_dir: &Path) -> Result<(), Str
                 "-y",
             ])
             .status()
-            .map_err(|e| format!("Fehler beim Ausführen von 7-Zip: {}", e))?;
+            .map_err(|e| tr!("Fehler beim Ausführen von 7-Zip: {}", "Failed to run 7-Zip: {}", e))?;
 
         if status.success() {
             return Ok(());
@@ -56,14 +56,14 @@ pub fn extract_archive(archive_path: &Path, target_dir: &Path) -> Result<(), Str
         let status = create_hidden_command("powershell")
             .args(["-NoProfile", "-Command", &ps_cmd])
             .status()
-            .map_err(|e| format!("PowerShell Entpacken fehlgeschlagen: {}", e))?;
+            .map_err(|e| tr!("PowerShell Entpacken fehlgeschlagen: {}", "PowerShell extraction failed: {}", e))?;
 
         if status.success() {
             return Ok(());
         }
     }
 
-    Err("Entpacken fehlgeschlagen. Bitte prüfe, ob 7-Zip installiert ist.".to_string())
+    Err(tr!("Entpacken fehlgeschlagen. Bitte prüfe, ob 7-Zip installiert ist.", "Extraction failed. Please check that 7-Zip is installed."))
 }
 
 pub fn create_zip_archive(source_dir: &Path, output_zip: &Path) -> Result<(), String> {
@@ -84,7 +84,7 @@ pub fn create_zip_archive(source_dir: &Path, output_zip: &Path) -> Result<(), St
                 "-y",
             ])
             .status()
-            .map_err(|e| format!("Fehler beim Ausführen von 7-Zip: {}", e))?;
+            .map_err(|e| tr!("Fehler beim Ausführen von 7-Zip: {}", "Failed to run 7-Zip: {}", e))?;
 
         if status.success() {
             return Ok(());
@@ -100,13 +100,13 @@ pub fn create_zip_archive(source_dir: &Path, output_zip: &Path) -> Result<(), St
     let status = create_hidden_command("powershell")
         .args(["-NoProfile", "-Command", &ps_cmd])
         .status()
-        .map_err(|e| format!("PowerShell Zippen fehlgeschlagen: {}", e))?;
+        .map_err(|e| tr!("PowerShell Zippen fehlgeschlagen: {}", "PowerShell zipping failed: {}", e))?;
 
     if status.success() {
         return Ok(());
     }
 
-    Err("Erstellen der ZIP-Datei fehlgeschlagen.".to_string())
+    Err(tr!("Erstellen der ZIP-Datei fehlgeschlagen.", "Failed to create the ZIP file."))
 }
 
 fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -527,7 +527,7 @@ pub fn run_external_mod_installer(
             .args(["/c", &installer_path.to_string_lossy()])
             .current_dir(working_dir)
             .status()
-            .map_err(|e| format!("Fehler beim Ausführen des Installationsskripts: {}", e))?;
+            .map_err(|e| tr!("Fehler beim Ausführen des Installationsskripts: {}", "Failed to run the install script: {}", e))?;
         status.success() || status.code().is_some()
     } else {
         crate::dialog::spawn_executable_with_uac_fallback(
@@ -539,20 +539,21 @@ pub fn run_external_mod_installer(
     };
 
     if !completed {
-        return Err("Mod-Installation wurde abgebrochen (Administrator-Freigabe nicht bestätigt).".to_string());
+        return Err(tr!("Mod-Installation wurde abgebrochen (Administrator-Freigabe nicht bestätigt).", "Mod installation was cancelled (administrator permission not granted)."));
     }
 
     if let (Some(s_dir), Some(baseline)) = (steam_dir.filter(|d| d.exists()), baseline_opt.as_ref()) {
         let added_count = record_manifest_diff(s_dir, game_name, baseline);
         if added_count > 0 {
-            return Ok(format!(
+            return Ok(tr!(
                 "Mod-Installer '{}' abgeschlossen ({} neue Mod-Datei(en) erkannt)!",
+                "Mod installer '{}' finished ({} new mod file(s) detected)!",
                 installer_name, added_count
             ));
         }
     }
 
-    Ok(format!("Mod-Installer '{}' wurde abgeschlossen!", installer_name))
+    Ok(tr!("Mod-Installer '{}' wurde abgeschlossen!", "Mod installer '{}' finished!", installer_name))
 }
 
 /// Per-file deployment plan for a mod archive.
@@ -910,8 +911,9 @@ fn deploy_archive_to_game_depth(archive: &Path, game_dir: &Path, game_name: &str
 
         let plan = plan_archive_deploy(&archive_files, game_dir);
         if plan.entries.is_empty() && plan.nested.is_empty() {
-            return Err(format!(
+            return Err(tr!(
                 "'{}' enthält keine installierbaren Mod-Dateien (nur Ordner/Dokumentation).",
+                "'{}' contains no installable mod files (only folders/documentation).",
                 archive.file_name().unwrap_or_default().to_string_lossy()
             ));
         }
@@ -949,7 +951,7 @@ fn deploy_archive_to_game_depth(archive: &Path, game_dir: &Path, game_name: &str
                     }
                 }
             } else {
-                result = Err("Zu tief verschachtelte Archive.".to_string());
+                result = Err(tr!("Zu tief verschachtelte Archive.", "Archives are nested too deeply."));
             }
             let _ = fs::remove_dir_all(&staging_dir);
             return result;
@@ -1035,7 +1037,7 @@ fn deploy_archive_to_game_depth(archive: &Path, game_dir: &Path, game_name: &str
 
         if let Some(e) = move_err {
             let _ = fs::remove_dir_all(&staging_dir);
-            return Err(format!("Fehler beim Verschieben der Mod-Dateien in den Spieleordner: {}", e));
+            return Err(tr!("Fehler beim Verschieben der Mod-Dateien in den Spieleordner: {}", "Failed to move the mod files into the game folder: {}", e));
         }
 
         // Archives bundled inside the mod archive (e.g. a perf/graphics fix shipped with the mod) are part
@@ -1111,7 +1113,7 @@ fn deploy_archive_to_game_depth(archive: &Path, game_dir: &Path, game_name: &str
 
     let move_res = move_dir_contents_same_drive(&payload_root, game_dir);
     let _ = fs::remove_dir_all(&staging_dir);
-    move_res.map_err(|e| format!("Fehler beim Kopieren der Mod-Dateien in den Spieleordner: {}", e))?;
+    move_res.map_err(|e| tr!("Fehler beim Kopieren der Mod-Dateien in den Spieleordner: {}", "Failed to copy the mod files into the game folder: {}", e))?;
     let _ = record_manifest_diff(game_dir, game_name, &baseline_lower);
     Ok(())
 }
@@ -1294,7 +1296,7 @@ fn install_portable(archive: &Path, archive_files: &[String], mod_dir: &Path, ga
     }
     let _ = fs::remove_dir_all(&staging);
     if let Some(e) = err {
-        return Err(format!("Fehler beim Entpacken des Pakets: {}", e));
+        return Err(tr!("Fehler beim Entpacken des Pakets: {}", "Failed to extract the package: {}", e));
     }
     let marker = serde_json::json!({
         "game_name": game_name,
@@ -1302,8 +1304,9 @@ fn install_portable(archive: &Path, archive_files: &[String], mod_dir: &Path, ga
         "installed_at": SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
     });
     let _ = fs::write(target.join(PORTABLE_MARKER), serde_json::to_string_pretty(&marker).unwrap_or_default());
-    Ok(format!(
+    Ok(tr!(
         "'{}' laut Anleitung außerhalb des Spielordners eingerichtet: {} (Spieldateien unverändert).",
+        "'{}' set up outside the game folder as the instructions say: {} (game files unchanged).",
         archive.file_name().unwrap_or_default().to_string_lossy(),
         target.to_string_lossy()
     ))
@@ -1316,11 +1319,12 @@ fn install_archive(archive: &Path, mod_dir: &Path, game_dir: Option<&Path>, game
         return install_portable(archive, &files, mod_dir, game_name);
     }
     let s_dir = game_dir.ok_or_else(|| {
-        "Spiel-Installationsordner wurde nicht gefunden. Mod-Archiv kann nicht automatisch entpackt werden.".to_string()
+        tr!("Spiel-Installationsordner wurde nicht gefunden. Mod-Archiv kann nicht automatisch entpackt werden.", "Game install folder not found. The mod archive cannot be extracted automatically.")
     })?;
     deploy_archive_to_game(archive, s_dir, game_name)?;
-    Ok(format!(
+    Ok(tr!(
         "Mod '{}' erfolgreich in den Spieleordner entpackt ({})!",
+        "Mod '{}' extracted into the game folder ({})!",
         archive.file_name().unwrap_or_default().to_string_lossy(),
         s_dir.to_string_lossy()
     ))
@@ -1408,8 +1412,9 @@ pub fn install_game_mod(
         let target_roaming = roaming_base.join(&orig_profile_name);
         if let Some(zip_path) = found_zip {
             extract_archive(&zip_path, &target_roaming)?;
-            return Ok(format!(
+            return Ok(tr!(
                 "UEVR-Profil '{}' erfolgreich nach AppData/Roaming/UnrealVRMod installiert!",
+                "UEVR profile '{}' installed to AppData/Roaming/UnrealVRMod!",
                 orig_profile_name
             ));
         } else if mod_dir.join("config.txt").exists() {
@@ -1417,13 +1422,14 @@ pub fn install_game_mod(
                 let _ = fs::create_dir_all(&target_roaming);
             }
             let _ = fs::copy(mod_dir.join("config.txt"), target_roaming.join("config.txt"));
-            return Ok(format!(
+            return Ok(tr!(
                 "UEVR-Konfiguration für '{}' nach AppData/Roaming/UnrealVRMod kopiert!",
+                "UEVR configuration for '{}' copied to AppData/Roaming/UnrealVRMod!",
                 orig_profile_name
             ));
         }
 
-        return Err("Keine Profil-Dateien im Ordner zum Installieren gefunden.".to_string());
+        return Err(tr!("Keine Profil-Dateien im Ordner zum Installieren gefunden.", "No profile files to install found in the folder."));
     }
 
     // Case 2: Standalone / Praydog / Luke Ross / Unity VR -> Deploy to game directory or run installer
@@ -1550,10 +1556,11 @@ pub fn install_game_mod(
                         if dname.contains("release") || dname.contains("vr") || dname.contains("mod") || dname == "bepinex" || dname == "payload" {
                             let (baseline_lower, _) = snapshot_baseline_files(s_dir);
                             copy_dir_all(&entry.path(), s_dir)
-                                .map_err(|e| format!("Fehler beim Kopieren des Mod-Ordners: {}", e))?;
+                                .map_err(|e| tr!("Fehler beim Kopieren des Mod-Ordners: {}", "Failed to copy the mod folder: {}", e))?;
                             let _ = record_manifest_diff(s_dir, game_name, &baseline_lower);
-                            return Ok(format!(
+                            return Ok(tr!(
                                 "Mod-Dateien aus '{}' erfolgreich in den Spieleordner kopiert ({})!",
+                                "Mod files from '{}' copied into the game folder ({})!",
                                 entry.file_name().to_string_lossy(),
                                 s_dir.to_string_lossy()
                             ));
@@ -1568,7 +1575,7 @@ pub fn install_game_mod(
         return run_external_mod_installer(&installer_exe, steam_dir_opt, game_name);
     }
 
-    Err("Kein Mod-Archiv (.zip, .7z, .rar) oder Installer (.exe) im Mod-Ordner gefunden.".to_string())
+    Err(tr!("Kein Mod-Archiv (.zip, .7z, .rar) oder Installer (.exe) im Mod-Ordner gefunden.", "No mod archive (.zip, .7z, .rar) or installer (.exe) found in the mod folder."))
 }
 
 pub fn uninstall_game_mod(
@@ -1595,10 +1602,10 @@ pub fn uninstall_game_mod(
                 }
                 let target = trash_dir.join("Roaming_UnrealVRMod");
                 let _ = move_path_to_trash(&roaming_dir, &target);
-                return Ok("Aktives UEVR-Profil wurde aus Roaming in den Papierkorb verschoben.".to_string());
+                return Ok(tr!("Aktives UEVR-Profil wurde aus Roaming in den Papierkorb verschoben.", "Active UEVR profile moved from Roaming to the Trash."));
             }
         }
-        return Ok("Kein aktives Roaming-Profil gefunden.".to_string());
+        return Ok(tr!("Kein aktives Roaming-Profil gefunden.", "No active Roaming profile found."));
     }
 
     // Portable installation (package kept outside the game, inside the mod folder)
@@ -1607,19 +1614,19 @@ pub fn uninstall_game_mod(
         let name = pdir.file_name().unwrap_or_default().to_string_lossy().to_string();
         let _ = fs::create_dir_all(&trash_dir);
         if move_path_to_trash(&pdir, &trash_dir.join(&name)).is_ok() {
-            portable_msg = Some(format!("Portable Installation '{}' wurde nach Trash verschoben.", name));
+            portable_msg = Some(tr!("Portable Installation '{}' wurde nach Trash verschoben.", "Portable installation '{}' moved to Trash.", name));
         }
     }
 
     let sp = match steam_path {
         Some(p) => p,
         None => {
-            return portable_msg.ok_or_else(|| "Kein Installationspfad vorhanden.".to_string());
+            return portable_msg.ok_or_else(|| tr!("Kein Installationspfad vorhanden.", "No install path available."));
         }
     };
     let s_dir = Path::new(sp);
     if !s_dir.exists() {
-        return portable_msg.ok_or_else(|| "Spieleordner existiert nicht.".to_string());
+        return portable_msg.ok_or_else(|| tr!("Spieleordner existiert nicht.", "Game folder does not exist."));
     }
     if let Some(msg) = portable_msg {
         // nothing of a portable package lives in the game folder
@@ -2077,17 +2084,19 @@ pub fn uninstall_game_mod(
     }
 
     if let Some(name) = ran_uninstaller {
-        Ok(format!(
+        Ok(tr!(
             "Mod-eigener Uninstaller '{}' ausgeführt; {} verbliebene Datei(en)/Ordner nach Trash verschoben.",
+            "Ran the mod's own uninstaller '{}'; moved {} remaining file(s)/folder(s) to Trash.",
             name, removed_count
         ))
     } else if removed_count > 0 {
-        Ok(format!(
+        Ok(tr!(
             "{} VR-Mod-Dateien/Ordner wurden aus dem Spielverzeichnis nach Trash verschoben!",
+            "Moved {} VR mod files/folders from the game folder to Trash!",
             removed_count
         ))
     } else {
-        Ok("Keine modifizierten VR-Dateien im Hauptverzeichnis des Spiels gefunden.".to_string())
+        Ok(tr!("Keine modifizierten VR-Dateien im Hauptverzeichnis des Spiels gefunden.", "No modified VR files found in the game's main folder."))
     }
 }
 
@@ -2096,7 +2105,7 @@ pub fn uninstall_game_mod(
 /// while the game runs.
 fn build_fresh_profile_zip(source_dir: &Path, output_zip: &Path) -> Result<(), String> {
     if output_zip.exists() {
-        fs::remove_file(output_zip).map_err(|e| format!("Temporäre ZIP konnte nicht entfernt werden: {}", e))?;
+        fs::remove_file(output_zip).map_err(|e| tr!("Temporäre ZIP konnte nicht entfernt werden: {}", "Could not remove the temporary ZIP: {}", e))?;
     }
     if let Some(seven_zip) = get_7z_path() {
         let source_pattern = format!("{}\\*", source_dir.to_string_lossy());
@@ -2111,7 +2120,7 @@ fn build_fresh_profile_zip(source_dir: &Path, output_zip: &Path) -> Result<(), S
                 "-xr!*.dmp",
             ])
             .status()
-            .map_err(|e| format!("Fehler beim Ausführen von 7-Zip: {}", e))?;
+            .map_err(|e| tr!("Fehler beim Ausführen von 7-Zip: {}", "Failed to run 7-Zip: {}", e))?;
         // exit code 1 = finished with warnings (e.g. one file was locked) - the archive is still valid
         let code = status.code().unwrap_or(-1);
         if (code == 0 || code == 1) && fs::metadata(output_zip).map(|m| m.len() > 22).unwrap_or(false) {
@@ -2130,12 +2139,12 @@ fn build_fresh_profile_zip(source_dir: &Path, output_zip: &Path) -> Result<(), S
     let status = create_hidden_command("powershell")
         .args(["-NoProfile", "-Command", &ps_cmd])
         .status()
-        .map_err(|e| format!("PowerShell Zippen fehlgeschlagen: {}", e))?;
+        .map_err(|e| tr!("PowerShell Zippen fehlgeschlagen: {}", "PowerShell zipping failed: {}", e))?;
     if status.success() && fs::metadata(output_zip).map(|m| m.len() > 22).unwrap_or(false) {
         return Ok(());
     }
     let _ = fs::remove_file(output_zip);
-    Err("Erstellen der ZIP-Datei fehlgeschlagen.".to_string())
+    Err(tr!("Erstellen der ZIP-Datei fehlgeschlagen.", "Failed to create the ZIP file."))
 }
 
 /// "Update Source-ZIP": takes the CURRENT profile folder from AppData\Roaming\UnrealVRMod, zips it as
@@ -2148,11 +2157,11 @@ pub fn update_uevr_source_zip(
 ) -> Result<String, String> {
     let f_path = Path::new(folder_path);
     let roaming_dir = crate::uevr::find_roaming_profile_dir(game_name, f_path)
-        .ok_or_else(|| "Kein aktives UEVR-Profil in AppData/Roaming gefunden.".to_string())?;
+        .ok_or_else(|| tr!("Kein aktives UEVR-Profil in AppData/Roaming gefunden.", "No active UEVR profile found in AppData/Roaming."))?;
     if !roaming_dir.is_dir() {
-        return Err("Der AppData-Profilordner existiert nicht.".to_string());
+        return Err(tr!("Der AppData-Profilordner existiert nicht.", "The AppData profile folder does not exist."));
     }
-    fs::create_dir_all(f_path).map_err(|e| format!("Spielordner im Mod-Ordner nicht anlegbar: {}", e))?;
+    fs::create_dir_all(f_path).map_err(|e| tr!("Spielordner im Mod-Ordner nicht anlegbar: {}", "Could not create the game folder in the mod folder: {}", e))?;
 
     // The Roaming folder is named after the game's executable -> that is the zip name
     let exe_name = roaming_dir.file_name().unwrap_or_default().to_string_lossy().to_string();
@@ -2202,8 +2211,9 @@ pub fn update_uevr_source_zip(
             let target = trash_dir.join(old.file_name().unwrap_or_default());
             if let Err(e) = move_path_to_trash(old, &target) {
                 let _ = fs::remove_file(&tmp_zip);
-                return Err(format!(
+                return Err(tr!(
                     "Die vorhandene ZIP '{}' konnte nicht ersetzt werden (geöffnet oder gesperrt?): {}",
+                    "Could not replace the existing ZIP '{}' (open or locked?): {}",
                     old.file_name().unwrap_or_default().to_string_lossy(),
                     e
                 ));
@@ -2211,14 +2221,15 @@ pub fn update_uevr_source_zip(
             replaced += 1;
         }
     }
-    fs::rename(&tmp_zip, &final_zip).map_err(|e| format!("Neue ZIP konnte nicht abgelegt werden: {}", e))?;
+    fs::rename(&tmp_zip, &final_zip).map_err(|e| tr!("Neue ZIP konnte nicht abgelegt werden: {}", "Could not save the new ZIP: {}", e))?;
 
-    Ok(format!(
+    Ok(tr!(
         "Source-ZIP '{}' neu aus AppData erstellt ({} Dateien, {} KB){}.",
+        "Source ZIP '{}' rebuilt from AppData ({} files, {} KB){}.",
         final_name,
         new_files,
         (new_size + 1023) / 1024,
-        if replaced > 0 { " – vorherige ZIP liegt im Trash" } else { "" }
+        if replaced > 0 { tr!(" – vorherige ZIP liegt im Trash", " – previous ZIP is in the Trash") } else { String::new() }
     ))
 }
 
@@ -2258,7 +2269,7 @@ pub fn import_uevr_profile_from_zip(
 ) -> Result<String, String> {
     let z_path = Path::new(zip_path);
     if !z_path.exists() {
-        return Err("Die angegebene ZIP-Datei existiert nicht.".to_string());
+        return Err(tr!("Die angegebene ZIP-Datei existiert nicht.", "The specified ZIP file does not exist."));
     }
 
     let stem = z_path.file_stem().unwrap_or_default().to_string_lossy().to_string();
@@ -2275,8 +2286,9 @@ pub fn import_uevr_profile_from_zip(
     let target_roaming = roaming_base.join(game_name);
     let _ = extract_archive(z_path, &target_roaming);
 
-    Ok(format!(
+    Ok(tr!(
         "UEVR-Profil für '{}' erfolgreich importiert und in Roaming aktiviert!",
+        "UEVR profile for '{}' imported and activated in Roaming!",
         game_name
     ))
 }
@@ -2289,13 +2301,13 @@ pub fn delete_mod_entry(
 ) -> Result<String, String> {
     let folder = std::path::PathBuf::from(folder_path);
     if !folder.exists() {
-        return Err("Mod-Ordner existiert nicht.".to_string());
+        return Err(tr!("Mod-Ordner existiert nicht.", "Mod folder does not exist."));
     }
 
     // Safety check: ensure folder_path is inside VR Mods
     let path_str = folder_path.replace('\\', "/").to_lowercase();
     if !path_str.contains("vr mods") {
-        return Err("Ungültiger Pfad außerhalb des VR Mods Verzeichnisses.".to_string());
+        return Err(tr!("Ungültiger Pfad außerhalb des VR Mods Verzeichnisses.", "Invalid path outside the VR Mods folder."));
     }
 
     // If UEVR, also clean up AppData profile if present
@@ -2316,9 +2328,9 @@ pub fn delete_mod_entry(
     }
 
     // Delete the mod directory
-    fs::remove_dir_all(&folder).map_err(|e| format!("Fehler beim Löschen des Ordners: {}", e))?;
+    fs::remove_dir_all(&folder).map_err(|e| tr!("Fehler beim Löschen des Ordners: {}", "Failed to delete the folder: {}", e))?;
 
-    Ok(format!("Mod-Eintrag '{}' und alle zugehörigen Dateien wurden erfolgreich gelöscht.", game_name))
+    Ok(tr!("Mod-Eintrag '{}' und alle zugehörigen Dateien wurden erfolgreich gelöscht.", "Mod entry '{}' and all its files were deleted.", game_name))
 }
 
 pub fn get_delete_preview(
@@ -2486,7 +2498,7 @@ pub fn delete_selected_mod_files(
     if src_path.exists() {
         let path_str = source_folder.replace('\\', "/").to_lowercase();
         if !path_str.contains("vr mods") {
-            return Err("Ungültiger Pfad außerhalb des VR Mods Verzeichnisses.".to_string());
+            return Err(tr!("Ungültiger Pfad außerhalb des VR Mods Verzeichnisses.", "Invalid path outside the VR Mods folder."));
         }
 
         for rel in selected_source_files {
@@ -2525,8 +2537,9 @@ pub fn delete_selected_mod_files(
         }
     }
 
-    Ok(format!(
+    Ok(tr!(
         "{} Datei(en) für '{}' wurden erfolgreich gelöscht.",
+        "Deleted {} file(s) for '{}'.",
         deleted_count, game_name
     ))
 }

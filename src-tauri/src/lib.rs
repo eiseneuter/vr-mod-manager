@@ -1,3 +1,5 @@
+#[macro_use]
+mod i18n;
 mod cache;
 mod models;
 mod steam;
@@ -45,6 +47,9 @@ pub struct AppConfig {
     /// Roaming profile folders the user chose to ignore (lowercase names)
     #[serde(default)]
     pub uevr_ignored_profiles: Vec<String>,
+    /// UI language: "de" or "en"
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// Command without a console window (prevents cmd/powershell windows flashing up).
@@ -66,7 +71,7 @@ async fn run_blocking<T: Send + 'static>(
 ) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f)
         .await
-        .map_err(|e| format!("Hintergrund-Task fehlgeschlagen: {}", e))?
+        .map_err(|e| tr!("Hintergrund-Task fehlgeschlagen: {}", "Background task failed: {}", e))?
 }
 
 pub fn get_app_config_path() -> PathBuf {
@@ -211,8 +216,9 @@ async fn execute_delete_multiple_selected_files(
             }
         }
         cache::invalidate_cache(&vr_mods_root);
-        Ok(format!(
+        Ok(tr!(
             "{} Datei(en) in {} Spiel(en) wurden erfolgreich gelöscht.",
+            "Deleted {} file(s) in {} game(s).",
             total_deleted_files, games_count
         ))
     })
@@ -236,7 +242,7 @@ async fn delete_multiple_mod_entries(targets: Vec<DeleteTarget>) -> Result<Strin
             }
         }
         cache::invalidate_cache(&get_vr_mods_root());
-        Ok(format!("{} Mod-Einträge und alle zugehörigen Dateien wurden erfolgreich gelöscht.", deleted_count))
+        Ok(tr!("{} Mod-Einträge und alle zugehörigen Dateien wurden erfolgreich gelöscht.", "Deleted {} mod entries and all their files.", deleted_count))
     })
     .await
 }
@@ -359,13 +365,13 @@ async fn open_path(path: String) -> Result<(), String> {
             Command::new("rundll32")
                 .args(["url.dll,FileProtocolHandler", &path])
                 .spawn()
-                .map_err(|e| format!("Fehler beim Öffnen des Links: {}", e))?;
+                .map_err(|e| tr!("Fehler beim Öffnen des Links: {}", "Failed to open the link: {}", e))?;
             return Ok(());
         }
 
         let p = Path::new(&path);
         if !p.exists() {
-            return Err(format!("Pfad existiert nicht: {}", path));
+            return Err(tr!("Pfad existiert nicht: {}", "Path does not exist: {}", path));
         }
 
         // Open file with default application, or folder in File Explorer
@@ -377,7 +383,7 @@ async fn open_path(path: String) -> Result<(), String> {
             Command::new("explorer")
                 .arg(&path)
                 .spawn()
-                .map_err(|e| format!("Fehler beim Öffnen des Pfads: {}", e))?;
+                .map_err(|e| tr!("Fehler beim Öffnen des Pfads: {}", "Failed to open the path: {}", e))?;
         }
 
         Ok(())
@@ -396,7 +402,7 @@ fn launch_steam_game(app_id: String, launch_args: Option<String>) -> Result<(), 
             for arg in args.split_whitespace() {
                 cmd.arg(arg);
             }
-            cmd.spawn().map_err(|e| format!("Fehler beim Spielstart mit Argumenten: {}", e))?;
+            cmd.spawn().map_err(|e| tr!("Fehler beim Spielstart mit Argumenten: {}", "Failed to start the game with arguments: {}", e))?;
             return Ok(());
         }
     }
@@ -405,7 +411,7 @@ fn launch_steam_game(app_id: String, launch_args: Option<String>) -> Result<(), 
     Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", &uri])
         .spawn()
-        .map_err(|e| format!("Fehler beim Spielstart über Steam: {}", e))?;
+        .map_err(|e| tr!("Fehler beim Spielstart über Steam: {}", "Failed to start the game via Steam: {}", e))?;
 
     Ok(())
 }
@@ -417,7 +423,7 @@ fn launch_store_game(store: String, app_id: String, launch_args: Option<String>)
         Command::new("rundll32")
             .args(["url.dll,FileProtocolHandler", &uri])
             .spawn()
-            .map_err(|e| format!("Fehler beim Spielstart über Epic Games: {}", e))?;
+            .map_err(|e| tr!("Fehler beim Spielstart über Epic Games: {}", "Failed to start the game via Epic Games: {}", e))?;
         return Ok(());
     }
 
@@ -431,7 +437,7 @@ fn launch_steam_install(app_id: String) -> Result<(), String> {
     Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", &uri])
         .spawn()
-        .map_err(|e| format!("Fehler beim Aufruf der Steam-Installation: {}", e))?;
+        .map_err(|e| tr!("Fehler beim Aufruf der Steam-Installation: {}", "Failed to open the Steam install: {}", e))?;
 
     Ok(())
 }
@@ -442,7 +448,7 @@ fn launch_steam_uninstall(app_id: String) -> Result<(), String> {
     Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", &uri])
         .spawn()
-        .map_err(|e| format!("Fehler beim Aufruf der Steam-Deinstallation: {}", e))?;
+        .map_err(|e| tr!("Fehler beim Aufruf der Steam-Deinstallation: {}", "Failed to open the Steam uninstall: {}", e))?;
 
     Ok(())
 }
@@ -569,13 +575,13 @@ async fn launch_vr_launcher(path: String, launch_args: Option<String>) -> Result
     tauri::async_runtime::spawn_blocking(move || {
         let raw_p = Path::new(&path);
         if !raw_p.exists() {
-            return Err(format!("Starter-Datei oder Spielordner nicht gefunden: {}", path));
+            return Err(tr!("Starter-Datei oder Spielordner nicht gefunden: {}", "Launcher file or game folder not found: {}", path));
         }
 
         let resolved_path: PathBuf = if raw_p.is_dir() {
             find_main_game_executable(raw_p)
                 .or_else(|| find_game_executable(raw_p))
-                .ok_or_else(|| format!("Keine ausführbare Spieldatei (.exe) im Ordner gefunden: {}", path))?
+                .ok_or_else(|| tr!("Keine ausführbare Spieldatei (.exe) im Ordner gefunden: {}", "No game executable (.exe) found in the folder: {}", path))?
         } else {
             raw_p.to_path_buf()
         };
@@ -590,13 +596,13 @@ async fn launch_vr_launcher(path: String, launch_args: Option<String>) -> Result
                 .args(["/c", "start", "", &path_str])
                 .current_dir(parent)
                 .spawn()
-                .map_err(|e| format!("Fehler beim Ausführen des Launchers: {}", e))?;
+                .map_err(|e| tr!("Fehler beim Ausführen des Launchers: {}", "Failed to run the launcher: {}", e))?;
         } else if ext == "ps1" {
             Command::new("powershell.exe")
                 .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", &path_str])
                 .current_dir(parent)
                 .spawn()
-                .map_err(|e| format!("Fehler beim Ausführen des PowerShell-Launchers: {}", e))?;
+                .map_err(|e| tr!("Fehler beim Ausführen des PowerShell-Launchers: {}", "Failed to run the PowerShell launcher: {}", e))?;
         } else {
             dialog::spawn_executable_with_uac_fallback(
                 p,
@@ -609,7 +615,7 @@ async fn launch_vr_launcher(path: String, launch_args: Option<String>) -> Result
         Ok(())
     })
     .await
-    .map_err(|e| format!("Hintergrund-Task fehlgeschlagen: {}", e))?
+    .map_err(|e| tr!("Hintergrund-Task fehlgeschlagen: {}", "Background task failed: {}", e))?
 }
 
 fn find_main_game_executable(dir: &Path) -> Option<PathBuf> {
@@ -656,7 +662,7 @@ async fn pick_folder_dialog(
         dialog::show_folder_picker(owner_hwnd, title, initial_dir)
     })
     .await
-    .map_err(|e| format!("Fehler beim Öffnen des Ordnerdialogs: {}", e))?
+    .map_err(|e| tr!("Fehler beim Öffnen des Ordnerdialogs: {}", "Failed to open the folder dialog: {}", e))?
 }
 
 #[tauri::command]
@@ -674,17 +680,17 @@ async fn pick_file_dialog(
             let trimmed_spec = spec.trim().to_string();
             filters.push((name.trim().to_string(), trimmed_spec.clone()));
             if trimmed_spec != "*.*" {
-                filters.push(("Alle Dateien (*.*)".to_string(), "*.*".to_string()));
+                filters.push((tr!("Alle Dateien (*.*)", "All files (*.*)"), "*.*".to_string()));
             }
         }
     } else {
-        filters.push(("Alle Dateien (*.*)".to_string(), "*.*".to_string()));
+        filters.push((tr!("Alle Dateien (*.*)", "All files (*.*)"), "*.*".to_string()));
     }
     tauri::async_runtime::spawn_blocking(move || {
         dialog::show_file_picker(owner_hwnd, title, initial_dir, filters)
     })
     .await
-    .map_err(|e| format!("Fehler beim Öffnen des Dateidialogs: {}", e))?
+    .map_err(|e| tr!("Fehler beim Öffnen des Dateidialogs: {}", "Failed to open the file dialog: {}", e))?
 }
 
 fn find_game_executable(dir: &Path) -> Option<PathBuf> {
@@ -719,13 +725,13 @@ fn start_uevr_watcher(
     game_dir: Option<&str>,
     delay_secs: u64,
 ) -> Result<bool, String> {
-    let exe = std::env::current_exe().map_err(|e| format!("Eigener Programmpfad nicht ermittelbar: {}", e))?;
+    let exe = std::env::current_exe().map_err(|e| tr!("Eigener Programmpfad nicht ermittelbar: {}", "Could not determine the program's own path: {}", e))?;
     let dir = exe.parent().unwrap_or(Path::new(".")).to_path_buf();
     let params = uevr_watch::helper_params(injector_path, target_exe, game_dir, delay_secs);
 
     if uevr_manager::run_as_admin_enabled() {
         dialog::shell_execute_runas(&exe, &dir, Some(params.as_str()), false)
-            .map_err(|e| format!("Fehler beim Start des UEVR-Wächters: {}", e))
+            .map_err(|e| tr!("Fehler beim Start des UEVR-Wächters: {}", "Failed to start the UEVR watcher: {}", e))
     } else {
         let mut cmd = Command::new(&exe);
         cmd.current_dir(&dir);
@@ -736,7 +742,7 @@ fn start_uevr_watcher(
         }
         cmd.spawn()
             .map(|_| true)
-            .map_err(|e| format!("Fehler beim Start des UEVR-Wächters: {}", e))
+            .map_err(|e| tr!("Fehler beim Start des UEVR-Wächters: {}", "Failed to start the UEVR watcher: {}", e))
     }
 }
 
@@ -767,7 +773,7 @@ pub(crate) fn spawn_injector_as_admin(injector_path: &Path, attach_target: Optio
             if args_str.is_empty() { None } else { Some(args_str.as_str()) },
             false,
         )
-        .map_err(|e| format!("Fehler beim Admin-Start von UEVR Injector: {}", e))
+        .map_err(|e| tr!("Fehler beim Admin-Start von UEVR Injector: {}", "Failed to start UEVR Injector as administrator: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -776,7 +782,7 @@ pub(crate) fn spawn_injector_as_admin(injector_path: &Path, attach_target: Optio
         if let Some(target) = attach_target {
             cmd.arg(format!("--attach={}", target));
         }
-        cmd.spawn().map_err(|e| format!("Fehler beim Starten von UEVR Injector: {}", e))?;
+        cmd.spawn().map_err(|e| tr!("Fehler beim Starten von UEVR Injector: {}", "Failed to start UEVR Injector: {}", e))?;
         Ok(true)
     }
 }
@@ -790,7 +796,7 @@ async fn launch_uevr_injector() -> Result<bool, String> {
             return uevr_manager::spawn_injector(&injector, None, uevr_manager::run_as_admin_enabled());
         }
 
-        Err("Kein UEVR Injector gefunden.".to_string())
+        Err(tr!("Kein UEVR Injector gefunden.", "No UEVR Injector found."))
     })
     .await
 }
@@ -802,34 +808,34 @@ async fn move_source_to_trash(path: String) -> Result<String, String> {
         let root = get_vr_mods_root();
         let target = PathBuf::from(&path);
         if !target.exists() {
-            return Err(format!("Pfad existiert nicht: {}", path));
+            return Err(tr!("Pfad existiert nicht: {}", "Path does not exist: {}", path));
         }
         let norm = |p: &Path| p.to_string_lossy().to_lowercase().replace('/', "\\").trim_end_matches('\\').to_string();
         let root_n = norm(&root);
         let target_n = norm(&target);
         let trash_root = root.join("Trash");
         if !target_n.starts_with(&format!("{}\\", root_n)) || target_n.starts_with(&format!("{}\\", norm(&trash_root))) {
-            return Err("Nur Dateien innerhalb des VR Mods Ordners (außerhalb von Trash) können gelöscht werden.".to_string());
+            return Err(tr!("Nur Dateien innerhalb des VR Mods Ordners (außerhalb von Trash) können gelöscht werden.", "Only files inside the VR Mods folder (outside Trash) can be deleted."));
         }
         // Never trash the currently active UEVR injector (or its folder)
         if let (Some(active), _) = mods::get_latest_uevr_injector(&root) {
             if norm(&active).starts_with(&target_n) {
-                return Err("Die aktive UEVR-Version kann nicht gelöscht werden. Bitte zuerst eine andere Version aktivieren.".to_string());
+                return Err(tr!("Die aktive UEVR-Version kann nicht gelöscht werden. Bitte zuerst eine andere Version aktivieren.", "The active UEVR version cannot be deleted. Please activate another version first."));
             }
         }
 
         let trash_dir = trash_root.join("08_Deleted_Sources");
-        fs::create_dir_all(&trash_dir).map_err(|e| format!("Trash-Ordner konnte nicht erstellt werden: {}", e))?;
+        fs::create_dir_all(&trash_dir).map_err(|e| tr!("Trash-Ordner konnte nicht erstellt werden: {}", "Could not create the Trash folder: {}", e))?;
         let ts = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
         let name = target.file_name().unwrap_or_default().to_string_lossy().to_string();
         let dest = trash_dir.join(format!("{}_{}", ts, name));
-        fs::rename(&target, &dest).map_err(|e| format!("Verschieben in den Papierkorb fehlgeschlagen: {}", e))?;
+        fs::rename(&target, &dest).map_err(|e| tr!("Verschieben in den Papierkorb fehlgeschlagen: {}", "Moving to Trash failed: {}", e))?;
 
         cache::invalidate_cache(&root);
-        Ok(format!("'{}' wurde nach Trash\\08_Deleted_Sources verschoben.", name))
+        Ok(tr!("'{}' wurde nach Trash\\08_Deleted_Sources verschoben.", "'{}' was moved to Trash\\08_Deleted_Sources.", name))
     })
     .await
 }
@@ -902,6 +908,21 @@ async fn ignore_roaming_profiles(names: Vec<String>) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn set_language(lang: String) -> Result<(), String> {
+    run_blocking(move || {
+        let lang = if lang.eq_ignore_ascii_case("en") { "en" } else { "de" };
+        i18n::set_lang(lang);
+        let mut cfg = load_app_config();
+        if cfg.language.as_deref() != Some(lang) {
+            cfg.language = Some(lang.to_string());
+            save_app_config(&cfg)?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
 async fn get_mod_hints(folder_path: String, extra_text: Option<String>) -> Result<hints::ModHints, String> {
     run_blocking(move || Ok(hints::get_hints(Path::new(&folder_path), extra_text.as_deref()))).await
 }
@@ -967,7 +988,7 @@ async fn extract_uevr_archive(archive_path: String) -> Result<String, String> {
         res
     })
     .await
-    .map_err(|e| format!("Entpacken fehlgeschlagen: {}", e))?
+    .map_err(|e| tr!("Entpacken fehlgeschlagen: {}", "Extraction failed: {}", e))?
 }
 
 #[tauri::command]
@@ -985,7 +1006,7 @@ async fn launch_uevr_game(
 
         // Verify AppData profile exists: we never launch or inject without an active profile in AppData!
         if crate::uevr::find_roaming_profile_dir(&game_name, Path::new(&game_folder_path)).is_none() {
-            return Err("Für dieses Spiel ist noch kein UEVR-Profil in AppData installiert. Bitte installiere zuerst das Profil über den Button 'Profil installieren'.".to_string());
+            return Err(tr!("Für dieses Spiel ist noch kein UEVR-Profil in AppData installiert. Bitte installiere zuerst das Profil über den Button 'Profil installieren'.", "No UEVR profile is installed in AppData for this game yet. Please install the profile first with the 'Install profile' button."));
         }
 
         // 1. Start the game (uses existing AppData profile directly)
@@ -1060,19 +1081,20 @@ async fn launch_uevr_game(
                 effective_delay,
             )?;
             if !started {
-                return Ok(format!(
+                return Ok(tr!(
                     "'{}' gestartet – UEVR wurde NICHT gestartet (Administrator-Freigabe abgelehnt).",
+                    "'{}' started – UEVR was NOT started (administrator permission denied).",
                     game_name
                 ));
             }
 
             if game_launched {
-                Ok(format!("'{}' gestartet! UEVR ({}) injiziert automatisch in '{}' (nach {}s) und schließt sich nach Spielende.", game_name, v_name, target_exe, effective_delay))
+                Ok(tr!("'{}' gestartet! UEVR ({}) injiziert automatisch in '{}' (nach {}s) und schließt sich nach Spielende.", "'{}' started! UEVR ({}) injects automatically into '{}' (after {}s) and closes when the game exits.", game_name, v_name, target_exe, effective_delay))
             } else {
-                Ok(format!("UEVR-Profil aktiviert! UEVR ({}) injiziert automatisch in '{}' (nach {}s).", v_name, target_exe, effective_delay))
+                Ok(tr!("UEVR-Profil aktiviert! UEVR ({}) injiziert automatisch in '{}' (nach {}s).", "UEVR profile activated! UEVR ({}) injects automatically into '{}' (after {}s).", v_name, target_exe, effective_delay))
             }
         } else {
-            Err("Kein UEVR Injector gefunden.".to_string())
+            Err(tr!("Kein UEVR Injector gefunden.", "No UEVR Injector found."))
         }
     })
     .await
@@ -1207,7 +1229,7 @@ async fn check_mod_already_present(
         ))
     })
     .await
-    .map_err(|e| format!("Prüfung fehlgeschlagen: {}", e))?
+    .map_err(|e| tr!("Prüfung fehlgeschlagen: {}", "Check failed: {}", e))?
 }
 
 #[tauri::command]
@@ -1234,7 +1256,7 @@ async fn install_mod(
         res
     })
     .await
-    .map_err(|e| format!("Hintergrund-Task bei Mod-Installation fehlgeschlagen: {}", e))?
+    .map_err(|e| tr!("Hintergrund-Task bei Mod-Installation fehlgeschlagen: {}", "Background task failed during mod installation: {}", e))?
 }
 
 #[tauri::command]
@@ -1288,13 +1310,13 @@ async fn set_custom_vr_mods_root(path: String) -> Result<String, String> {
     run_blocking(move || {
         let p = PathBuf::from(&path);
         if !p.exists() {
-            return Err("Der angegebene Ordner existiert nicht.".to_string());
+            return Err(tr!("Der angegebene Ordner existiert nicht.", "The specified folder does not exist."));
         }
         let mut cfg = load_app_config();
         cfg.custom_vr_mods_root = Some(path.clone());
         save_app_config(&cfg)?;
         cache::invalidate_cache(&p);
-        Ok(format!("VR Mods Ordner erfolgreich auf '{}' gesetzt.", path))
+        Ok(tr!("VR Mods Ordner erfolgreich auf '{}' gesetzt.", "VR Mods folder set to '{}'.", path))
     })
     .await
 }
@@ -1372,7 +1394,7 @@ async fn complete_initial_setup(
     run_blocking(move || {
         let p = PathBuf::from(&mods_root);
         if !p.exists() {
-            fs::create_dir_all(&p).map_err(|e| format!("Konnte Mod-Ordner nicht erstellen: {}", e))?;
+            fs::create_dir_all(&p).map_err(|e| tr!("Konnte Mod-Ordner nicht erstellen: {}", "Could not create the mod folder: {}", e))?;
         }
 
         let mut cfg = load_app_config();
@@ -1390,7 +1412,7 @@ async fn complete_initial_setup(
 
         save_app_config(&cfg)?;
 
-        let mut msg = format!("Mod-Ordner erfolgreich eingerichtet: {}", mods_root);
+        let mut msg = tr!("Mod-Ordner erfolgreich eingerichtet: {}", "Mod folder set up: {}", mods_root);
 
         // UEVR profiles found in AppData: "backup" = create entries (zip + record).
         // Anything else leaves them untouched - the manager keeps detecting them and offers
@@ -1398,7 +1420,7 @@ async fn complete_initial_setup(
         if appdata_mode == "backup" {
             match uevr_import::backup_all_new_profiles(&p) {
                 Ok(m) => msg.push_str(&format!("\n{}", m)),
-                Err(e) => msg.push_str(&format!("\nHinweis beim Sichern der Profile: {}", e)),
+                Err(e) => msg.push_str(&tr!("\nHinweis beim Sichern der Profile: {}", "\nNote while backing up the profiles: {}", e)),
             }
         }
 
@@ -1414,13 +1436,13 @@ async fn set_custom_uevr_path(path: String) -> Result<String, String> {
     run_blocking(move || {
         let p = PathBuf::from(&path);
         if !p.exists() {
-            return Err("Der angegebene UEVR-Pfad existiert nicht.".to_string());
+            return Err(tr!("Der angegebene UEVR-Pfad existiert nicht.", "The specified UEVR path does not exist."));
         }
         let mut cfg = load_app_config();
         cfg.custom_uevr_path = Some(path.clone());
         save_app_config(&cfg)?;
         cache::invalidate_cache(&get_vr_mods_root());
-        Ok(format!("UEVR-Pfad erfolgreich auf '{}' gesetzt.", path))
+        Ok(tr!("UEVR-Pfad erfolgreich auf '{}' gesetzt.", "UEVR path set to '{}'.", path))
     })
     .await
 }
@@ -1432,12 +1454,18 @@ pub fn run() {
         std::process::exit(code);
     }
     apply_sandbox_env();
+    if let Some(l) = load_app_config().language {
+        i18n::set_lang(&l);
+    }
     tauri::Builder::default()
         .setup(|app| {
             use tauri::Manager;
             if sandbox_dir().is_some() {
                 if let Some(w) = app.get_webview_window("main") {
-                    let _ = w.set_title("VR Mod Manager  [SANDBOX – echte Einstellungen werden nicht verwendet]");
+                    let _ = w.set_title(&tr!(
+                        "VR Mod Manager  [SANDBOX – echte Einstellungen werden nicht verwendet]",
+                        "VR Mod Manager  [SANDBOX – real settings are not used]"
+                    ));
                 }
             }
             Ok(())
@@ -1463,6 +1491,7 @@ pub fn run() {
             launch_uevr_game,
             get_uevr_manager_info,
             get_mod_hints,
+            set_language,
             get_new_roaming_profiles,
             import_roaming_profiles,
             list_ignored_roaming_profiles,

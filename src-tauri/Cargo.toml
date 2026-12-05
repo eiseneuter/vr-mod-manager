@@ -1,6 +1,6 @@
 [package]
 name = "vr-mod-manager"
-version = "0.2.2"
+version = "0.3.0"
 description = "VR Mod Manager - Standalone Desktop App"
 authors = ["you"]
 edition = "2024"

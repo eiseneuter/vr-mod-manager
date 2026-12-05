@@ -271,7 +271,7 @@ pub fn read_uevr_config(folder_path: &str, game_name: &str) -> Result<String, St
         }
     }
 
-    Err("Keine config.txt für dieses UEVR-Profil gefunden.".to_string())
+    Err(tr!("Keine config.txt für dieses UEVR-Profil gefunden.", "No config.txt found for this UEVR profile."))
 }
 
 pub fn write_uevr_config(folder_path: &str, game_name: &str, config_text: &str) -> Result<(), String> {
@@ -279,11 +279,11 @@ pub fn write_uevr_config(folder_path: &str, game_name: &str, config_text: &str) 
 
     // Strictly verify AppData profile exists: backups in folder_path are NEVER modified!
     let Some(roaming_dir) = find_roaming_profile_dir(game_name, f_path) else {
-        return Err("Kein aktives UEVR-Profil in AppData gefunden. Backups im Mod-Ordner können nicht direkt editiert werden.".to_string());
+        return Err(tr!("Kein aktives UEVR-Profil in AppData gefunden. Backups im Mod-Ordner können nicht direkt editiert werden.", "No active UEVR profile found in AppData. Backups in the mod folder cannot be edited directly."));
     };
 
     let r_cfg = roaming_dir.join("config.txt");
-    fs::write(&r_cfg, config_text).map_err(|e| format!("Fehler beim Schreiben der config.txt: {}", e))?;
+    fs::write(&r_cfg, config_text).map_err(|e| tr!("Fehler beim Schreiben der config.txt: {}", "Failed to write config.txt: {}", e))?;
 
     Ok(())
 }

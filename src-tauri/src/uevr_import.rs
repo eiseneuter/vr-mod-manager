@@ -233,18 +233,18 @@ fn profiles_target_dir(vr_mods_root: &Path) -> PathBuf {
 pub fn import_profiles(vr_mods_root: &Path, items: &[ImportItem]) -> Result<String, String> {
     let roaming = crate::uevr::get_roaming_uevr_dir();
     let base = profiles_target_dir(vr_mods_root);
-    fs::create_dir_all(&base).map_err(|e| format!("Zielordner konnte nicht erstellt werden: {}", e))?;
+    fs::create_dir_all(&base).map_err(|e| tr!("Zielordner konnte nicht erstellt werden: {}", "Could not create the target folder: {}", e))?;
 
     let mut done = 0usize;
     let mut errors: Vec<String> = Vec::new();
     for it in items {
         if it.roaming_name.contains(['/', '\\']) || it.roaming_name.contains("..") || it.roaming_name.trim().is_empty() {
-            errors.push(format!("{}: ungültiger Ordnername", it.roaming_name));
+            errors.push(tr!("{}: ungültiger Ordnername", "{}: invalid folder name", it.roaming_name));
             continue;
         }
         let src = roaming.join(&it.roaming_name);
         if !src.is_dir() || !is_profile_dir(&src) {
-            errors.push(format!("{}: Roaming-Profil nicht gefunden", it.roaming_name));
+            errors.push(tr!("{}: Roaming-Profil nicht gefunden", "{}: Roaming profile not found", it.roaming_name));
             continue;
         }
         let mut target_name = sanitize_folder_name(&it.target_name);
@@ -252,7 +252,7 @@ pub fn import_profiles(vr_mods_root: &Path, items: &[ImportItem]) -> Result<Stri
             target_name = sanitize_folder_name(&crate::mods::clean_game_name_from_zip(&it.roaming_name));
         }
         if target_name.is_empty() || target_name.starts_with('_') {
-            errors.push(format!("{}: ungültiger Zielname", it.roaming_name));
+            errors.push(tr!("{}: ungültiger Zielname", "{}: invalid target name", it.roaming_name));
             continue;
         }
 
@@ -291,7 +291,7 @@ pub fn import_profiles(vr_mods_root: &Path, items: &[ImportItem]) -> Result<Stri
                     );
                 }
             }
-            Ok(()) => errors.push(format!("{}: ZIP wurde nicht erstellt", it.roaming_name)),
+            Ok(()) => errors.push(tr!("{}: ZIP wurde nicht erstellt", "{}: ZIP was not created", it.roaming_name)),
             Err(e) => errors.push(format!("{}: {}", it.roaming_name, e)),
         }
     }
@@ -300,9 +300,9 @@ pub fn import_profiles(vr_mods_root: &Path, items: &[ImportItem]) -> Result<Stri
     if done == 0 && !errors.is_empty() {
         return Err(errors.join("\n"));
     }
-    let mut msg = format!("{} UEVR-Profil(e) im Mod-Ordner gesichert.", done);
+    let mut msg = tr!("{} UEVR-Profil(e) im Mod-Ordner gesichert.", "Backed up {} UEVR profile(s) to the mod folder.", done);
     if !errors.is_empty() {
-        msg.push_str(&format!("\nNicht gesichert: {}", errors.join("; ")));
+        msg.push_str(&tr!("\nNicht gesichert: {}", "\nNot backed up: {}", errors.join("; ")));
     }
     Ok(msg)
 }
@@ -312,7 +312,7 @@ pub fn import_profiles(vr_mods_root: &Path, items: &[ImportItem]) -> Result<Stri
 pub fn delete_profiles(vr_mods_root: &Path, names: &[String]) -> Result<String, String> {
     let roaming = crate::uevr::get_roaming_uevr_dir();
     let trash = vr_mods_root.join(r"Trash\06_Deleted_UEVR_Profiles");
-    fs::create_dir_all(&trash).map_err(|e| format!("Trash-Ordner konnte nicht erstellt werden: {}", e))?;
+    fs::create_dir_all(&trash).map_err(|e| tr!("Trash-Ordner konnte nicht erstellt werden: {}", "Could not create the Trash folder: {}", e))?;
     let ts = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
@@ -322,18 +322,18 @@ pub fn delete_profiles(vr_mods_root: &Path, names: &[String]) -> Result<String, 
     let mut errors: Vec<String> = Vec::new();
     for n in names {
         if n.trim().is_empty() || n.contains(['/', '\\']) || n.contains("..") || is_non_profile_name(n) {
-            errors.push(format!("{}: ungültiger Ordnername", n));
+            errors.push(tr!("{}: ungültiger Ordnername", "{}: invalid folder name", n));
             continue;
         }
         let src = roaming.join(n);
         if !src.is_dir() || !is_profile_dir(&src) {
-            errors.push(format!("{}: Roaming-Profil nicht gefunden", n));
+            errors.push(tr!("{}: Roaming-Profil nicht gefunden", "{}: Roaming profile not found", n));
             continue;
         }
         let dest = trash.join(format!("{}_Roaming_{}", n, ts));
         match crate::installer::move_path_to_trash(&src, &dest) {
             Ok(()) if !src.exists() => done += 1,
-            Ok(()) => errors.push(format!("{}: Ordner konnte nicht entfernt werden", n)),
+            Ok(()) => errors.push(tr!("{}: Ordner konnte nicht entfernt werden", "{}: could not remove the folder", n)),
             Err(e) => errors.push(format!("{}: {}", n, e)),
         }
     }
@@ -342,9 +342,9 @@ pub fn delete_profiles(vr_mods_root: &Path, names: &[String]) -> Result<String, 
     if done == 0 && !errors.is_empty() {
         return Err(errors.join("\n"));
     }
-    let mut msg = format!("{} Profil-Ordner aus AppData nach Trash\\06_Deleted_UEVR_Profiles verschoben.", done);
+    let mut msg = tr!("{} Profil-Ordner aus AppData nach Trash\\06_Deleted_UEVR_Profiles verschoben.", "Moved {} profile folder(s) from AppData to Trash\\06_Deleted_UEVR_Profiles.", done);
     if !errors.is_empty() {
-        msg.push_str(&format!("\nNicht gelöscht: {}", errors.join("; ")));
+        msg.push_str(&tr!("\nNicht gelöscht: {}", "\nNot deleted: {}", errors.join("; ")));
     }
     Ok(msg)
 }
@@ -382,7 +382,7 @@ pub fn backup_all_new_profiles(vr_mods_root: &Path) -> Result<String, String> {
     let known = known_from_profiles_dir(vr_mods_root);
     let list = find_new_profiles(vr_mods_root, &known, &HashSet::new());
     if list.is_empty() {
-        return Ok("Keine neuen UEVR-Profile zum Sichern gefunden.".to_string());
+        return Ok(tr!("Keine neuen UEVR-Profile zum Sichern gefunden.", "No new UEVR profiles to back up found."));
     }
     let items: Vec<ImportItem> = list
         .into_iter()

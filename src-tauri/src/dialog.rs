@@ -62,14 +62,14 @@ pub fn show_folder_picker(
 
         let result = (|| -> Result<Option<String>, String> {
             let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)
-                .map_err(|e| format!("Windows-Ordnerdialog konnte nicht geöffnet werden: {}", e))?;
+                .map_err(|e| tr!("Windows-Ordnerdialog konnte nicht geöffnet werden: {}", "Could not open the Windows folder dialog: {}", e))?;
 
             let opts = dialog
                 .GetOptions()
-                .map_err(|e| format!("Dialog-Optionen konnten nicht gelesen werden: {}", e))?;
+                .map_err(|e| tr!("Dialog-Optionen konnten nicht gelesen werden: {}", "Could not read the dialog options: {}", e))?;
             dialog
                 .SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
-                .map_err(|e| format!("Dialog-Optionen konnten nicht gesetzt werden: {}", e))?;
+                .map_err(|e| tr!("Dialog-Optionen konnten nicht gesetzt werden: {}", "Could not set the dialog options: {}", e))?;
 
             if let Some(ref t) = title {
                 if !t.trim().is_empty() {
@@ -100,10 +100,10 @@ pub fn show_folder_picker(
 
             let item: IShellItem = dialog
                 .GetResult()
-                .map_err(|e| format!("Auswahl konnte nicht gelesen werden: {}", e))?;
+                .map_err(|e| tr!("Auswahl konnte nicht gelesen werden: {}", "Could not read the selection: {}", e))?;
             let pwstr = item
                 .GetDisplayName(SIGDN_FILESYSPATH)
-                .map_err(|e| format!("Ordnerpfad konnte nicht gelesen werden: {}", e))?;
+                .map_err(|e| tr!("Ordnerpfad konnte nicht gelesen werden: {}", "Could not read the folder path: {}", e))?;
 
             let chosen = pwstr_to_string_and_free(pwstr);
             if chosen.is_empty() {
@@ -119,7 +119,7 @@ pub fn show_folder_picker(
         result
     })
     .join()
-    .map_err(|_| "Dialog-Thread unerwartet beendet.".to_string())?
+    .map_err(|_| tr!("Dialog-Thread unerwartet beendet.", "Dialog thread ended unexpectedly."))?
 }
 
 pub fn show_file_picker(
@@ -134,14 +134,14 @@ pub fn show_file_picker(
 
         let result = (|| -> Result<Option<String>, String> {
             let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)
-                .map_err(|e| format!("Windows-Dateidialog konnte nicht geöffnet werden: {}", e))?;
+                .map_err(|e| tr!("Windows-Dateidialog konnte nicht geöffnet werden: {}", "Could not open the Windows file dialog: {}", e))?;
 
             let opts = dialog
                 .GetOptions()
-                .map_err(|e| format!("Dialog-Optionen konnten nicht gelesen werden: {}", e))?;
+                .map_err(|e| tr!("Dialog-Optionen konnten nicht gelesen werden: {}", "Could not read the dialog options: {}", e))?;
             dialog
                 .SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST)
-                .map_err(|e| format!("Dialog-Optionen konnten nicht gesetzt werden: {}", e))?;
+                .map_err(|e| tr!("Dialog-Optionen konnten nicht gesetzt werden: {}", "Could not set the dialog options: {}", e))?;
 
             if let Some(ref t) = title {
                 if !t.trim().is_empty() {
@@ -188,10 +188,10 @@ pub fn show_file_picker(
 
             let item: IShellItem = dialog
                 .GetResult()
-                .map_err(|e| format!("Auswahl konnte nicht gelesen werden: {}", e))?;
+                .map_err(|e| tr!("Auswahl konnte nicht gelesen werden: {}", "Could not read the selection: {}", e))?;
             let pwstr = item
                 .GetDisplayName(SIGDN_FILESYSPATH)
-                .map_err(|e| format!("Dateipfad konnte nicht gelesen werden: {}", e))?;
+                .map_err(|e| tr!("Dateipfad konnte nicht gelesen werden: {}", "Could not read the file path: {}", e))?;
 
             let chosen = pwstr_to_string_and_free(pwstr);
             if chosen.is_empty() {
@@ -207,7 +207,7 @@ pub fn show_file_picker(
         result
     })
     .join()
-    .map_err(|_| "Dialog-Thread unerwartet beendet.".to_string())?
+    .map_err(|_| tr!("Dialog-Thread unerwartet beendet.", "Dialog thread ended unexpectedly."))?
 }
 
 fn wait_for_related_installer_processes(exe_path: &Path) {
@@ -276,8 +276,9 @@ pub fn shell_execute_runas(
             if win_err.code() == windows::core::HRESULT::from_win32(1223) {
                 return Ok(false);
             }
-            return Err(format!(
+            return Err(tr!(
                 "Fehler beim Starten mit Administratorrechten: {}",
+                "Failed to start with administrator rights: {}",
                 win_err
             ));
         }
@@ -334,6 +335,6 @@ pub fn spawn_executable_with_uac_fallback(
             // OS Error 740: ERROR_ELEVATION_REQUIRED -> start elevated ("runas")
             shell_execute_runas(exe_path, working_dir, clean_args, wait_for_exit)
         }
-        Err(e) => Err(format!("Fehler beim Starten der Anwendung: {}", e)),
+        Err(e) => Err(tr!("Fehler beim Starten der Anwendung: {}", "Failed to start the application: {}", e)),
     }
 }

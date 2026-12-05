@@ -41,6 +41,7 @@ import {
   Sun,
   Moon
 } from "lucide-react";
+import { tr, type Lang, detectLang, setCurrentLang, storeLang, uiLocale } from "./i18n";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -1160,7 +1161,9 @@ export default function App() {
       if (list.length > notifiedNewProfilesRef.current) {
         setNewProfileAttentionKey((k) => k + 1);
         showNotification(
-          `${list.length} neue${list.length === 1 ? "s" : ""} UEVR-Profil${list.length === 1 ? "" : "e"} in AppData gefunden – oben auf den gelben Hinweis klicken, um sie zu sichern.`
+          list.length === 1
+            ? tr("1 neues UEVR-Profil in AppData gefunden – oben auf den gelben Hinweis klicken, um sie zu sichern.")
+            : tr("{n} neue UEVR-Profile in AppData gefunden – oben auf den gelben Hinweis klicken, um sie zu sichern.", { n: list.length })
         );
       }
       notifiedNewProfilesRef.current = list.length;
@@ -1207,7 +1210,7 @@ export default function App() {
         return next;
       });
     } catch (err) {
-      alert("Fehler beim Sichern der Profile: " + err);
+      alert(tr("Fehler beim Sichern der Profile: ") + err);
     } finally {
       setNewProfileBusy(false);
     }
@@ -1218,8 +1221,7 @@ export default function App() {
     if (
       names.length > 1 &&
       !window.confirm(
-        `${names.length} Profile ausblenden?\n\nSie werden nicht mehr angeboten (AppData bleibt unverändert). ` +
-          `Über „Ausgeblendete wieder einblenden“ lassen sie sich jederzeit zurückholen.`
+        tr("{n} Profile ausblenden?\n\nSie werden nicht mehr angeboten (AppData bleibt unverändert). Über „Ausgeblendete wieder einblenden“ lassen sie sich jederzeit zurückholen.", { n: names.length })
       )
     ) {
       return;
@@ -1227,7 +1229,7 @@ export default function App() {
     setNewProfileBusy(true);
     try {
       await invoke("ignore_roaming_profiles", { names });
-      showNotification(`${names.length} Profil(e) ausgeblendet – werden nicht mehr angeboten.`);
+      showNotification(tr("{n} Profil(e) ausgeblendet – werden nicht mehr angeboten.", { n: names.length }));
       setNewProfileIgnoredCount((c) => c + names.length);
       const remaining = newProfiles.filter((p) => !names.includes(p.roaming_name));
       setNewProfiles(remaining);
@@ -1239,7 +1241,7 @@ export default function App() {
       });
       if (remaining.length === 0) setShowNewProfiles(false);
     } catch (err) {
-      alert("Fehler beim Speichern: " + err);
+      alert(tr("Fehler beim Speichern: ") + err);
     } finally {
       setNewProfileBusy(false);
     }
@@ -1247,12 +1249,10 @@ export default function App() {
 
   const deleteProfiles = async (names: string[]) => {
     if (names.length === 0) return;
-    const label = names.length === 1 ? `„${names[0]}“` : `${names.length} Profile`;
+    const label = names.length === 1 ? `„${names[0]}“` : tr("{n} Profile", { n: names.length });
     if (
       !window.confirm(
-        `${label} aus AppData löschen?\n\n` +
-          `Die Ordner in %APPDATA%\\UnrealVRMod werden nach „VR Mods\\Trash\\06_Deleted_UEVR_Profiles“ verschoben ` +
-          `(wiederherstellbar). UEVR verliert damit die aktuelle Konfiguration dieser Spiele.`
+        tr("{label} aus AppData löschen?\n\nDie Ordner in %APPDATA%\\UnrealVRMod werden nach „VR Mods\\Trash\\06_Deleted_UEVR_Profiles“ verschoben (wiederherstellbar). UEVR verliert damit die aktuelle Konfiguration dieser Spiele.", { label })
       )
     ) {
       return;
@@ -1272,7 +1272,7 @@ export default function App() {
       if (remaining.length === 0) setShowNewProfiles(false);
       checkNewProfiles(latestDataRef.current?.games ?? []);
     } catch (err) {
-      alert("Fehler beim Löschen: " + err);
+      alert(tr("Fehler beim Löschen: ") + err);
     } finally {
       setNewProfileBusy(false);
     }
@@ -1288,16 +1288,16 @@ export default function App() {
         setNewProfilePick(new Set(list.map((p) => p.roaming_name)));
         setNewProfileNames(Object.fromEntries(list.map((p) => [p.roaming_name, p.suggested_name])));
       }
-      showNotification(`${n} ausgeblendete Profil(e) wieder eingeblendet.`);
+      showNotification(tr("{n} ausgeblendete Profil(e) wieder eingeblendet.", { n }));
     } catch (err) {
-      alert("Fehler beim Zurücksetzen: " + err);
+      alert(tr("Fehler beim Zurücksetzen: ") + err);
     }
   };
 
   const handlePickVrModsFolder = async () => {
     try {
       const selected = await invoke<string | null>("pick_folder_dialog", {
-        title: "VR Mods Hauptordner auswählen",
+        title: tr("VR Mods Hauptordner auswählen"),
         initialDir: data?.vr_mods_root || "C:\\Users\\eisen\\Downloads\\VR Mods"
       });
       if (!selected) return;
@@ -1305,14 +1305,14 @@ export default function App() {
       showNotification(msg);
       refreshData(true);
     } catch (err) {
-      alert("Fehler bei der Ordnerauswahl: " + err);
+      alert(tr("Fehler bei der Ordnerauswahl: ") + err);
     }
   };
 
   const handlePickUevrExecutable = async () => {
     try {
       const selected = await invoke<string | null>("pick_file_dialog", {
-        title: "UEVRInjector.exe auswählen",
+        title: tr("UEVRInjector.exe auswählen"),
         initialDir: data?.uevr_status.latest_injector_path || data?.vr_mods_root || null,
         filterName: "UEVR Injector (*.exe)",
         filterSpec: "*.exe"
@@ -1323,7 +1323,7 @@ export default function App() {
       refreshData(true);
       loadUevrManagerInfo();
     } catch (err) {
-      alert("Fehler bei der Dateiauswahl: " + err);
+      alert(tr("Fehler bei der Dateiauswahl: ") + err);
     }
   };
 
@@ -1426,25 +1426,25 @@ export default function App() {
     try {
       const info = await saveUevrSettings({ githubRepo: clean });
       setUevrEditingRepo(false);
-      showNotification("UEVR GitHub-Link gespeichert!");
+      showNotification(tr("UEVR GitHub-Link gespeichert!"));
       if (info) {
         setUevrRepoInput(info.github_repo);
         loadUevrReleases(info, true);
         loadUevrReadme(info.github_repo);
       }
     } catch (err) {
-      alert("Fehler beim Speichern: " + err);
+      alert(tr("Fehler beim Speichern: ") + err);
     }
   };
 
   const activateUevrVersion = async (injectorPath: string, label: string) => {
     try {
       await invoke<string>("set_custom_uevr_path", { path: injectorPath });
-      showNotification(`"${label}" ist jetzt die aktive UEVR-Version.`);
+      showNotification(tr("\"{label}\" ist jetzt die aktive UEVR-Version.", { label }));
       await loadUevrManagerInfo();
       refreshData();
     } catch (err) {
-      alert("Fehler beim Aktivieren der Version: " + err);
+      alert(tr("Fehler beim Aktivieren der Version: ") + err);
     }
   };
 
@@ -1452,10 +1452,10 @@ export default function App() {
     setUevrBusyKey(v.path);
     try {
       const folder = await invoke<string>("extract_uevr_archive", { archivePath: v.path });
-      showNotification(`"${v.name}" entpackt nach ${folder.split(/[\\/]/).pop()}.`);
+      showNotification(tr("\"{name}\" entpackt nach {folder}.", { name: v.name, folder: folder.split(/[\\/]/).pop() }));
       await loadUevrManagerInfo();
     } catch (err) {
-      alert("Fehler beim Entpacken: " + err);
+      alert(tr("Fehler beim Entpacken: ") + err);
     } finally {
       setUevrBusyKey(null);
     }
@@ -1465,7 +1465,7 @@ export default function App() {
     const asset =
       release.assets.find((a) => a.name.toLowerCase().endsWith(".zip")) || release.assets[0];
     if (!asset) {
-      alert("Dieses Release enthält keine herunterladbare Datei.");
+      alert(tr("Dieses Release enthält keine herunterladbare Datei."));
       return;
     }
     setUevrBusyKey(release.tag_name);
@@ -1475,10 +1475,10 @@ export default function App() {
         fileName: asset.name,
         tagName: release.tag_name,
       });
-      showNotification(`"${folder}" heruntergeladen und entpackt.`);
+      showNotification(tr("\"{folder}\" heruntergeladen und entpackt.", { folder }));
       await loadUevrManagerInfo();
     } catch (err) {
-      alert("Fehler beim Herunterladen von UEVR: " + err);
+      alert(tr("Fehler beim Herunterladen von UEVR: ") + err);
     } finally {
       setUevrBusyKey(null);
     }
@@ -1486,7 +1486,7 @@ export default function App() {
 
   const handleCompleteSetup = async () => {
     if (!setupModsRoot.trim()) {
-      alert("Bitte gib einen Pfad für den VR Mods Ordner an.");
+      alert(tr("Bitte gib einen Pfad für den VR Mods Ordner an."));
       return;
     }
     setSetupLoading(true);
@@ -1500,7 +1500,7 @@ export default function App() {
       showNotification(msg);
       refreshData(true);
     } catch (err) {
-      alert("Fehler bei der Ersteinrichtung: " + err);
+      alert(tr("Fehler bei der Ersteinrichtung: ") + err);
     } finally {
       setSetupLoading(false);
     }
@@ -1515,7 +1515,7 @@ export default function App() {
       showNotification(msg);
       await refreshData(true);
     } catch (err) {
-      alert("Fehler beim Aktualisieren des Source-ZIP: " + err);
+      alert(tr("Fehler beim Aktualisieren des Source-ZIP: ") + err);
     }
   };
   const [deleteModTarget, setDeleteModTarget] = useState<ModGame | null>(null);
@@ -1577,6 +1577,23 @@ export default function App() {
       return "dark";
     }
   });
+
+  // Language: "de" | "en" (stored per user; default = system language)
+  const [lang, setLang] = useState<Lang>(() => detectLang());
+  // tr() reads the module-level language: keep it in step with the state on every render
+  setCurrentLang(lang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    invoke("set_language", { lang }).catch(() => {});
+  }, [lang]);
+  const toggleLang = () => {
+    setLang((prev) => {
+      const next: Lang = prev === "de" ? "en" : "de";
+      storeLang(next);
+      setCurrentLang(next);
+      return next;
+    });
+  };
 
   const toggleTheme = () => {
     setTheme((prev) => {
@@ -1755,7 +1772,7 @@ export default function App() {
   const refreshData = async (forceRefresh = false, silent = false): Promise<DashboardData | null> => {
     if (!silent) {
       setLoading(true);
-      setStatusMessage(forceRefresh ? "Aktualisiere Daten & Bibliotheken..." : "Lade Mod-Manager...");
+      setStatusMessage(forceRefresh ? tr("Aktualisiere Daten & Bibliotheken...") : tr("Lade Mod-Manager..."));
     }
     const seqBefore = metadataWriteSeqRef.current;
     try {
@@ -1828,7 +1845,7 @@ export default function App() {
     } catch (err) {
       console.error(err);
       if (!silent) {
-        setStatusMessage("Fehler beim Scannen: " + String(err));
+        setStatusMessage(tr("Fehler beim Scannen: ") + String(err));
       }
       return null;
     } finally {
@@ -1906,7 +1923,7 @@ export default function App() {
     await updateGameMeta(selectedGame.id, {
       launch_arguments: launchArgsText.trim()
     });
-    showNotification("Startparameter gespeichert!");
+    showNotification(tr("Startparameter gespeichert!"));
   };
 
   const saveGithubRepo = async () => {
@@ -1922,7 +1939,7 @@ export default function App() {
     setIsEditingGithub(false);
     setGithubRelease(null);
     setGithubReleaseError(null);
-    showNotification("GitHub-Link gespeichert!");
+    showNotification(tr("GitHub-Link gespeichert!"));
     refreshData();
     if (selectedTab === "files" && cleanRepo) {
       loadGithubRelease(cleanRepo, true);
@@ -1979,9 +1996,9 @@ export default function App() {
         selected_source_archive: savedFileName,
       });
       await refreshData(true);
-      showNotification(`"${savedFileName}" heruntergeladen und unter Lokal abgelegt.`);
+      showNotification(tr("\"{file}\" heruntergeladen und unter Lokal abgelegt.", { file: savedFileName }));
     } catch (err) {
-      alert("Fehler beim Herunterladen des GitHub-Releases: " + err);
+      alert(tr("Fehler beim Herunterladen des GitHub-Releases: ") + err);
     } finally {
       setDownloadingAssetUrl(null);
     }
@@ -2043,7 +2060,7 @@ export default function App() {
     const next = `${launchArgsText} ${missing.join(" ")}`.trim();
     setLaunchArgsText(next);
     await updateGameMeta(selectedGame.id, { launch_arguments: next });
-    showNotification("Startparameter aus der Anleitung übernommen und gespeichert.");
+    showNotification(tr("Startparameter aus der Anleitung übernommen und gespeichert."));
   };
 
   const loadReadme = async (game: ModGame) => {
@@ -2128,7 +2145,7 @@ export default function App() {
     if (!selectedGame) return;
     const isProfileInAppdata = Boolean(selectedGame.active_profile_path || selectedGame.is_mod_installed);
     if (!isProfileInAppdata) {
-      alert("Das Profil ist noch nicht in AppData installiert. Backups im Mod-Ordner können nicht direkt editiert werden. Bitte installiere zuerst das Profil.");
+      alert(tr("Das Profil ist noch nicht in AppData installiert. Backups im Mod-Ordner können nicht direkt editiert werden. Bitte installiere zuerst das Profil."));
       return;
     }
     try {
@@ -2147,9 +2164,9 @@ export default function App() {
       lastConfigMtimeRef.current = newMtime;
       setConfigSaveSuccess(true);
       setTimeout(() => setConfigSaveSuccess(false), 2500);
-      showNotification("UEVR config.txt erfolgreich in AppData gespeichert!");
+      showNotification(tr("UEVR config.txt erfolgreich in AppData gespeichert!"));
     } catch (err) {
-      alert("Fehler beim Speichern der UEVR-Konfiguration: " + err);
+      alert(tr("Fehler beim Speichern der UEVR-Konfiguration: ") + err);
     }
   };
 
@@ -2204,7 +2221,7 @@ export default function App() {
       setInstallingGameId(null);
       setInstallingGameName(null);
       setStatusMessage("");
-      alert("Fehler bei Mod-Installation: " + err);
+      alert(tr("Fehler bei Mod-Installation: ") + err);
     } finally {
       installingModRef.current = false;
       setInstallingGameId(null);
@@ -2223,7 +2240,7 @@ export default function App() {
   const formatTimestamp = (ts?: number): string => {
     if (!ts || ts === 0) return "-";
     const d = new Date(ts * 1000);
-    return d.toLocaleDateString("de-DE", {
+    return d.toLocaleDateString(uiLocale(), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -2271,7 +2288,7 @@ export default function App() {
 
   const installMod = async (game: ModGame, archiveRelPath?: string) => {
     if (installingModRef.current) {
-      showNotification(`Installation läuft bereits...`);
+      showNotification(tr("Installation läuft bereits..."));
       return;
     }
     setSelectedGame((prev) => (prev?.id === game.id ? prev : game));
@@ -2306,7 +2323,7 @@ export default function App() {
   const uninstallMod = async (game: ModGame) => {
     setSelectedGame((prev) => (prev?.id === game.id ? prev : game));
     const ok = window.confirm(
-      `Möchtest du die installierten Mod-Dateien für "${game.name}" wirklich aus dem Spiel entfernen?`
+      tr("Möchtest du die installierten Mod-Dateien für \"{name}\" wirklich aus dem Spiel entfernen?", { name: game.name })
     );
     if (!ok) return;
 
@@ -2358,7 +2375,7 @@ export default function App() {
       showNotification(msg);
       await refreshData(true);
     } catch (err) {
-      alert("Fehler bei Mod-Deinstallation: " + err);
+      alert(tr("Fehler bei Mod-Deinstallation: ") + err);
       await refreshData(true);
     }
   };
@@ -2369,19 +2386,19 @@ export default function App() {
         folderPath: game.folder_path,
         gameName: game.name
       });
-      showNotification(`Profil erfolgreich exportiert nach: ${zipPath}`);
+      showNotification(tr("Profil erfolgreich exportiert nach: {path}", { path: zipPath }));
       openPath(zipPath);
     } catch (err) {
-      alert("Fehler beim Exportieren des Profils: " + err);
+      alert(tr("Fehler beim Exportieren des Profils: ") + err);
     }
   };
 
   const importUevrProfile = async () => {
     try {
       const zipPath = await invoke<string | null>("pick_file_dialog", {
-        title: "UEVR-Profil (.zip) zum Importieren auswählen",
+        title: tr("UEVR-Profil (.zip) zum Importieren auswählen"),
         initialDir: data?.vr_mods_root || null,
-        filterName: "ZIP-Archive (*.zip)",
+        filterName: tr("ZIP-Archive (*.zip)"),
         filterSpec: "*.zip"
       });
       if (!zipPath || !zipPath.trim()) return;
@@ -2393,13 +2410,13 @@ export default function App() {
       showNotification(msg);
       refreshData();
     } catch (err) {
-      alert("Fehler beim Importieren des Profils: " + err);
+      alert(tr("Fehler beim Importieren des Profils: ") + err);
     }
   };
 
   const installStoreGame = async (appId?: string, store = "Steam") => {
     if (!appId) {
-      alert("Keine App-ID für diesen Store vorhanden.");
+      alert(tr("Keine App-ID für diesen Store vorhanden."));
       return;
     }
     if (store === "Epic") {
@@ -2409,19 +2426,19 @@ export default function App() {
     try {
       await invoke("launch_steam_install", { appId });
     } catch (err) {
-      alert("Fehler beim Aufruf der Installation: " + err);
+      alert(tr("Fehler beim Aufruf der Installation: ") + err);
     }
   };
 
   const uninstallStoreGame = async (appId?: string) => {
     if (!appId) {
-      alert("Keine App-ID vorhanden.");
+      alert(tr("Keine App-ID vorhanden."));
       return;
     }
     try {
       await invoke("launch_steam_uninstall", { appId });
     } catch (err) {
-      alert("Fehler beim Aufruf der Deinstallation: " + err);
+      alert(tr("Fehler beim Aufruf der Deinstallation: ") + err);
     }
   };
 
@@ -2433,7 +2450,7 @@ export default function App() {
         gameName
       });
     } catch (err) {
-      alert("Konnte Store-Seite nicht öffnen: " + err);
+      alert(tr("Konnte Store-Seite nicht öffnen: ") + err);
     }
   };
 
@@ -2521,14 +2538,14 @@ export default function App() {
     try {
       await invoke("open_path", { path });
     } catch (err) {
-      alert("Konnte Pfad nicht öffnen: " + err);
+      alert(tr("Konnte Pfad nicht öffnen: ") + err);
     }
   };
 
   // Lokale Source-Datei/-Ordner nach VR Mods\Trash\08_Deleted_Sources verschieben
   const trashSourcePath = async (fullPath: string, label: string): Promise<boolean> => {
     const ok = window.confirm(
-      `"${label}" löschen?\n\nDie Datei wird nach "VR Mods\\Trash\\08_Deleted_Sources" verschoben und kann dort wiederhergestellt werden.`
+      tr("\"{label}\" löschen?\n\nDie Datei wird nach \"VR Mods\\Trash\\08_Deleted_Sources\" verschoben und kann dort wiederhergestellt werden.", { label })
     );
     if (!ok) return false;
     try {
@@ -2536,7 +2553,7 @@ export default function App() {
       showNotification(msg);
       return true;
     } catch (err) {
-      alert("Fehler beim Löschen: " + err);
+      alert(tr("Fehler beim Löschen: ") + err);
       return false;
     }
   };
@@ -2564,7 +2581,7 @@ export default function App() {
     return true;
   };
   const notifyLaunchBlocked = () =>
-    showNotification("Ein Start läuft bereits – der zusätzliche Klick wurde ignoriert.");
+    showNotification(tr("Ein Start läuft bereits – der zusätzliche Klick wurde ignoriert."));
 
   const recordGameLaunch = (gameId?: string) => {
     if (!gameId) return;
@@ -2609,9 +2626,9 @@ export default function App() {
         null;
 
       const selected = await invoke<string | null>("pick_file_dialog", {
-        title: `Launcher-Datei für "${game.name}" auswählen`,
+        title: tr("Launcher-Datei für \"{name}\" auswählen", { name: game.name }),
         initialDir,
-        filterName: "Starter & Skripte (*.exe;*.bat;*.cmd;*.ps1;*.lnk)",
+        filterName: tr("Starter & Skripte (*.exe;*.bat;*.cmd;*.ps1;*.lnk)"),
         filterSpec: "*.exe;*.bat;*.cmd;*.ps1;*.lnk"
       });
       if (!selected) return;
@@ -2620,9 +2637,9 @@ export default function App() {
         custom_launcher_path: selected.trim(),
         disable_launcher: false
       });
-      showNotification(`Launcher festgelegt: ${selected.trim().split(/[\\/]/).pop()}`);
+      showNotification(tr("Launcher festgelegt: {file}", { file: selected.trim().split(/[\\/]/).pop() }));
     } catch (err) {
-      alert("Fehler bei der Auswahl der Launcher-Datei: " + err);
+      alert(tr("Fehler bei der Auswahl der Launcher-Datei: ") + err);
     }
   };
 
@@ -2631,7 +2648,7 @@ export default function App() {
       custom_launcher_path: undefined,
       disable_launcher: true
     });
-    showNotification(`Launcher entfernt – "${game.name}" startet ohne Launcher.`);
+    showNotification(tr("Launcher entfernt – \"{name}\" startet ohne Launcher.", { name: game.name }));
   };
 
   const launchGame = async (
@@ -2657,7 +2674,7 @@ export default function App() {
           launchArgs: customArgs && customArgs.trim() ? customArgs.trim() : null
         });
       } catch (err) {
-        alert("Fehler beim Spielstart über Store: " + err);
+        alert(tr("Fehler beim Spielstart über Store: ") + err);
       }
       return;
     }
@@ -2669,7 +2686,7 @@ export default function App() {
       launchVrLauncher(launcherPath, gameId, customArgs);
       return;
     }
-    alert("Keine App-ID oder Starter-Datei für dieses Spiel gefunden.");
+    alert(tr("Keine App-ID oder Starter-Datei für dieses Spiel gefunden."));
   };
 
   const launchVrLauncher = async (path?: string, gameId?: string, customArgs?: string) => {
@@ -2681,7 +2698,7 @@ export default function App() {
       recordGameLaunch(gameId);
     }
     if (!path) {
-      alert("Keine Launcher- oder Skriptdatei konfiguriert.");
+      alert(tr("Keine Launcher- oder Skriptdatei konfiguriert."));
       return;
     }
     try {
@@ -2690,7 +2707,7 @@ export default function App() {
         launchArgs: customArgs && customArgs.trim() ? customArgs.trim() : null
       });
     } catch (err) {
-      alert("Fehler beim Ausführen des VR-Launchers: " + err);
+      alert(tr("Fehler beim Ausführen des VR-Launchers: ") + err);
     }
   };
 
@@ -2698,12 +2715,12 @@ export default function App() {
     try {
       const started = await invoke<boolean>("launch_uevr_injector");
       if (!started) {
-        showNotification("UEVR-Start abgebrochen – die Administrator-Freigabe wurde nicht bestätigt.");
+        showNotification(tr("UEVR-Start abgebrochen – die Administrator-Freigabe wurde nicht bestätigt."));
         return;
       }
       refreshData();
     } catch (err) {
-      alert("Fehler beim Starten von UEVR: " + err);
+      alert(tr("Fehler beim Starten von UEVR: ") + err);
     }
   };
 
@@ -2728,7 +2745,7 @@ export default function App() {
       showNotification(msg);
       refreshData();
     } catch (err) {
-      alert("Fehler beim Starten von UEVR: " + err);
+      alert(tr("Fehler beim Starten von UEVR: ") + err);
     }
   };
 
@@ -3248,7 +3265,7 @@ export default function App() {
     for (const g of multiSelectedGames) {
       updateGameMeta(g.id, { hidden: true });
     }
-    showNotification(`${multiSelectedGames.length} Einträge wurden ausgeblendet (keine Dateien gelöscht).`);
+    showNotification(tr("{n} Einträge wurden ausgeblendet (keine Dateien gelöscht).", { n: multiSelectedGames.length }));
     setSelectedGameIds(new Set());
     setLastSelectedId(null);
     setSelectedGame(null);
@@ -3260,7 +3277,7 @@ export default function App() {
     for (const g of multiSelectedGames) {
       updateGameMeta(g.id, { hidden: false });
     }
-    showNotification(`${multiSelectedGames.length} Einträge wurden wieder eingeblendet.`);
+    showNotification(tr("{n} Einträge wurden wieder eingeblendet.", { n: multiSelectedGames.length }));
     setSelectedGameIds(new Set());
     setLastSelectedId(null);
     setSelectedGame(null);
@@ -3333,15 +3350,15 @@ export default function App() {
 
   const describeDeleteSummary = (sum: ReturnType<typeof computeDeleteSummary>): string[] => {
     const lines: string[] = [];
-    if (sum.srcSel > 0) lines.push(`• Source im Mod-Ordner: ${sum.srcSel} Datei(en) – endgültig gelöscht`);
+    if (sum.srcSel > 0) lines.push(tr("• Source im Mod-Ordner: {n} Datei(en) – endgültig gelöscht", { n: sum.srcSel }));
     if (sum.profileSelected) {
       lines.push(
         sum.profileFull
-          ? "• UEVR-Profil in AppData: Ordner wird nach Trash verschoben"
-          : `• UEVR-Profil in AppData: ${sum.appSel} Datei(en) – endgültig gelöscht`
+          ? tr("• UEVR-Profil in AppData: Ordner wird nach Trash verschoben")
+          : tr("• UEVR-Profil in AppData: {n} Datei(en) – endgültig gelöscht", { n: sum.appSel })
       );
     }
-    if (sum.installSel) lines.push("• Installierte Mod-Dateien im Spielordner: werden nach Trash verschoben");
+    if (sum.installSel) lines.push(tr("• Installierte Mod-Dateien im Spielordner: werden nach Trash verschoben"));
     return lines;
   };
 
@@ -3352,8 +3369,8 @@ export default function App() {
     if (sum.total === 0) return;
 
     const lines = describeDeleteSummary(sum);
-    lines.push("", sum.entryRemoved ? "Der Eintrag wird aus dem Manager entfernt." : "Der Eintrag bleibt erhalten.");
-    if (!window.confirm(`„${target.name}“ – Dateien löschen?\n\n${lines.join("\n")}`)) return;
+    lines.push("", sum.entryRemoved ? tr("Der Eintrag wird aus dem Manager entfernt.") : tr("Der Eintrag bleibt erhalten."));
+    if (!window.confirm(tr("„{name}“ – Dateien löschen?", { name: target.name }) + `\n\n${lines.join("\n")}`)) return;
 
     setDeleteBusy(true);
     try {
@@ -3367,7 +3384,7 @@ export default function App() {
       setDeletePreview(null);
       await refreshData(true);
     } catch (err) {
-      alert("Fehler beim Löschen der Dateien: " + err);
+      alert(tr("Fehler beim Löschen der Dateien: ") + err);
       await refreshData(true);
     } finally {
       setDeleteBusy(false);
@@ -3389,9 +3406,7 @@ export default function App() {
     const files = work.reduce((n, w) => n + w.sum.total, 0);
     if (
       !window.confirm(
-        `${files} Datei(en) in ${work.length} Spiel(en) löschen?\n\n` +
-          `• Source-Dateien werden endgültig gelöscht, Profile und Spiel-Installationen kommen nach Trash.\n` +
-          `• ${removing} Eintrag/Einträge werden entfernt, bei den übrigen bleibt der Eintrag erhalten.`
+        tr("{files} Datei(en) in {games} Spiel(en) löschen?\n\n• Source-Dateien werden endgültig gelöscht, Profile und Spiel-Installationen kommen nach Trash.\n• {removing} Eintrag/Einträge werden entfernt, bei den übrigen bleibt der Eintrag erhalten.", { files, games: work.length, removing })
       )
     ) {
       return;
@@ -3411,7 +3426,7 @@ export default function App() {
           failures.push(`${w.g.name}: ${e}`);
         }
       }
-      showNotification(`${done} Spiel(e) bearbeitet, ${removedIds.size} Eintrag/Einträge entfernt.`);
+      showNotification(tr("{done} Spiel(e) bearbeitet, {removed} Eintrag/Einträge entfernt.", { done, removed: removedIds.size }));
       if (removedIds.size > 0) {
         setData((prev) => (prev ? { ...prev, games: prev.games.filter((g) => !removedIds.has(g.id)) } : prev));
       }
@@ -3420,7 +3435,7 @@ export default function App() {
       setSelectedGame(null);
       setBulkDeleteModalOpen(false);
       await refreshData(true);
-      if (failures.length > 0) alert("Nicht alles konnte gelöscht werden:\n" + failures.join("\n"));
+      if (failures.length > 0) alert(tr("Nicht alles konnte gelöscht werden:\n") + failures.join("\n"));
     } finally {
       setBulkDeleting(false);
     }
@@ -3732,7 +3747,7 @@ export default function App() {
             e.stopPropagation();
             openStorePage("Steam", appId, gameName);
           }}
-          title={appId ? `Im Steam Store öffnen (App-ID: ${appId})` : "Im Steam Store suchen"}
+          title={appId ? tr("Im Steam Store öffnen (App-ID: {appId})", { appId }) : tr("Im Steam Store suchen")}
           className={`inline-flex items-center justify-center p-1 rounded transition-all cursor-pointer border ${
             theme === "light"
               ? "bg-sky-100 text-[#0369a1] hover:bg-sky-200 hover:text-[#075985] border-sky-300 shadow-2xs"
@@ -3750,7 +3765,7 @@ export default function App() {
             e.stopPropagation();
             openStorePage("Epic", appId, gameName);
           }}
-          title={gameName ? `Im Epic Games Store öffnen: ${gameName}` : "Im Epic Games Store öffnen"}
+          title={gameName ? tr("Im Epic Games Store öffnen: {name}", { name: gameName }) : tr("Im Epic Games Store öffnen")}
           className={`inline-flex items-center justify-center p-1 rounded transition-all cursor-pointer border ${
             theme === "light"
               ? "bg-white text-slate-900 hover:bg-slate-100 border-slate-300 shadow-2xs"
@@ -3764,7 +3779,7 @@ export default function App() {
     if (store === "Standalone") {
       return (
         <span
-          title="Standalone PC-Spiel (Direkt installiert, ohne Store)"
+          title={tr("Standalone PC-Spiel (Direkt installiert, ohne Store)")}
           className="inline-flex items-center justify-center p-1 rounded bg-amber-500/10 text-amber-400"
         >
           <HardDrive className="w-3.5 h-3.5" />
@@ -3785,7 +3800,7 @@ export default function App() {
         <div className="btn-white-fg fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-indigo-600 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-xl shadow-indigo-950/40 flex items-center gap-2 border border-indigo-400/50">
           <RefreshCw className="w-4 h-4 animate-spin text-white" style={{ color: "#ffffff", stroke: "#ffffff" }} />
           <span className="text-white" style={{ color: "#ffffff" }}>
-            Installiere Mod für „{installingGameName}“...
+            {tr("Installiere Mod für „{name}“...", { name: installingGameName })}
           </span>
         </div>
       ) : (
@@ -3813,7 +3828,7 @@ export default function App() {
                   ? "bg-violet-100 text-violet-700 border border-violet-200"
                   : "bg-violet-500/20 text-violet-300 border border-violet-500/30"
               }`}>
-                v0.2.2
+                v0.3.0
               </span>
 
               {/* Theme Toggle Switch Pill */}
@@ -3825,19 +3840,35 @@ export default function App() {
                     ? "bg-amber-100/80 hover:bg-amber-200/90 text-amber-900 border-amber-300/80"
                     : "bg-violet-950/80 hover:bg-violet-900/90 text-violet-200 border-violet-600/40"
                 }`}
-                title={theme === "light" ? "Zum dunklen Theme wechseln" : "Zum eleganten hellen Theme wechseln"}
+                title={theme === "light" ? tr("Zum dunklen Theme wechseln") : tr("Zum eleganten hellen Theme wechseln")}
               >
                 {theme === "light" ? (
                   <>
                     <Sun className="w-3 h-3 text-amber-600 fill-amber-500" />
-                    <span>Hell</span>
+                    <span>{tr("Hell")}</span>
                   </>
                 ) : (
                   <>
                     <Moon className="w-3 h-3 text-violet-400 fill-violet-400/30" />
-                    <span>Dunkel</span>
+                    <span>{tr("Dunkel")}</span>
                   </>
                 )}
+              </button>
+
+              {/* Language Toggle Pill (DE / EN) */}
+              <button
+                type="button"
+                onClick={toggleLang}
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer shadow-xs border ${
+                  theme === "light"
+                    ? "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                    : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600/60"
+                }`}
+                title={lang === "de" ? "Switch to English" : "Auf Deutsch umschalten"}
+              >
+                <span className={lang === "de" ? "font-bold" : "opacity-50"}>DE</span>
+                <span className="opacity-40">/</span>
+                <span className={lang === "en" ? "font-bold" : "opacity-50"}>EN</span>
               </button>
             </div>
           </div>
@@ -3846,17 +3877,17 @@ export default function App() {
         {/* Global Live Status Chips */}
         <div className="hidden md:flex items-center gap-2.5">
           <div className="hidden min-[1100px]:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/60 border border-slate-700/60 text-[11px] whitespace-nowrap shrink-0">
-            <span className={theme === "light" ? "text-slate-600" : "text-slate-300"}>Bibliothek:</span>
+            <span className={theme === "light" ? "text-slate-600" : "text-slate-300"}>{tr("Bibliothek:")}</span>
             <span className={`font-semibold ${theme === "light" ? "text-slate-900" : "text-slate-200"}`}>
-              {data?.games.length || 0} Titel
+              {tr("{n} Titel", { n: data?.games.length || 0 })}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/60 border border-slate-700/60 text-[11px] whitespace-nowrap shrink-0">
             <span className={`w-1.5 h-1.5 rounded-full ${theme === "light" ? "bg-emerald-600" : "bg-emerald-400"}`}></span>
-            <span className={theme === "light" ? "text-slate-600" : "text-slate-300"}>Installiert:</span>
+            <span className={theme === "light" ? "text-slate-600" : "text-slate-300"}>{tr("Installiert:")}</span>
             <span className={`font-semibold ${theme === "light" ? "text-emerald-700" : "text-emerald-300"}`}>
-              {installedCount} auf PC
+              {tr("{n} auf PC", { n: installedCount })}
             </span>
           </div>
 
@@ -3876,7 +3907,7 @@ export default function App() {
                   : theme === "light" ? "text-slate-900" : "text-slate-200"
               }`}
             >
-              {data?.uevr_status.active_injector_running ? "Aktiv" : "Bereit"}
+              {data?.uevr_status.active_injector_running ? tr("Aktiv") : tr("Bereit")}
             </span>
           </div>
 
@@ -3891,11 +3922,11 @@ export default function App() {
                   ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-400"
                   : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/50"
               }`}
-              title="In AppData gefundene UEVR-Profile ohne Sicherung im Mod-Ordner"
+              title={tr("In AppData gefundene UEVR-Profile ohne Sicherung im Mod-Ordner")}
             >
               <DownloadCloud className="w-3 h-3" />
               <span>
-                {newProfiles.length} neue{newProfiles.length === 1 ? "s" : ""} <span className="hidden xl:inline">UEVR-</span>Profil{newProfiles.length === 1 ? "" : "e"}
+                {newProfiles.length === 1 ? tr("1 neues") : tr("{n} neue", { n: newProfiles.length })} <span className="hidden xl:inline">{tr("UEVR-")}</span>{newProfiles.length === 1 ? tr("Profil") : tr("Profile")}
               </span>
             </button>
           )}
@@ -3905,11 +3936,11 @@ export default function App() {
               type="button"
               onClick={openNewProfilesDialog}
               className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 bg-slate-800/60 hover:bg-slate-700/70 text-slate-300 border-slate-700/60"
-              title="Ausgeblendete UEVR-Profile in AppData ansehen und wieder einblenden"
+              title={tr("Ausgeblendete UEVR-Profile in AppData ansehen und wieder einblenden")}
             >
               <EyeOff className="w-3 h-3" />
               <span>
-                {newProfileIgnoredCount} ausgeblendete{newProfileIgnoredCount === 1 ? "s" : ""} <span className="hidden xl:inline">UEVR-</span>Profil{newProfileIgnoredCount === 1 ? "" : "e"}
+                {newProfileIgnoredCount === 1 ? tr("1 ausgeblendetes") : tr("{n} ausgeblendete", { n: newProfileIgnoredCount })} <span className="hidden xl:inline">{tr("UEVR-")}</span>{newProfileIgnoredCount === 1 ? tr("Profil") : tr("Profile")}
               </span>
             </button>
           )}
@@ -3925,10 +3956,10 @@ export default function App() {
                 ? "bg-white hover:bg-slate-50 text-slate-800 border-slate-300"
                 : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/60 shadow-sm"
             }`}
-            title="VR Mods Hauptverzeichnis auswählen"
+            title={tr("VR Mods Hauptverzeichnis auswählen")}
           >
             <FolderPlus className={`w-3 h-3 ${theme === "light" ? "text-amber-600" : "text-amber-400"}`} />
-            <span>VR Mods ordner festlegen</span>
+            <span>{tr("VR Mods ordner festlegen")}</span>
           </button>
 
           {/* 2. VR Mods Ordner öffnen */}
@@ -3939,10 +3970,10 @@ export default function App() {
                 ? "bg-white hover:bg-slate-50 text-slate-800 border-slate-300"
                 : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/60 shadow-sm"
             }`}
-            title="VR Mods Ordner im Windows Explorer öffnen"
+            title={tr("VR Mods Ordner im Windows Explorer öffnen")}
           >
             <FolderOpen className={`w-3 h-3 ${theme === "light" ? "text-amber-600" : "text-amber-400"}`} />
-            <span>VR Mods Ordner öffnen</span>
+            <span>{tr("VR Mods Ordner öffnen")}</span>
           </button>
 
           {/* 3. UEVR Manager */}
@@ -3957,7 +3988,7 @@ export default function App() {
                 ? "bg-white hover:bg-slate-50 text-slate-800 border-slate-300"
                 : "bg-slate-800 hover:bg-slate-700 text-purple-200 border-purple-900/60"
             }`}
-            title="UEVR Manager öffnen (Versionen, Downloads, Einstellungen)"
+            title={tr("UEVR Manager öffnen (Versionen, Downloads, Einstellungen)")}
           >
             <Sliders className={`w-3 h-3 ${theme === "light" ? "text-slate-700" : "text-purple-400"}`} />
             <span>UEVR Manager</span>
@@ -3971,10 +4002,10 @@ export default function App() {
                 ? "bg-white hover:bg-slate-50 text-slate-800 border-slate-300"
                 : "bg-slate-800 hover:bg-slate-700 text-purple-200 border-purple-900/60"
             }`}
-            title="UEVR Injector starten"
+            title={tr("UEVR Injector starten")}
           >
             <Play className={`w-3 h-3 ${theme === "light" ? "text-slate-700 fill-slate-700" : "text-purple-400 fill-current"}`} />
-            <span>UEVR starten</span>
+            <span>{tr("UEVR starten")}</span>
           </button>
 
           {/* 5. Reload Libraries (ganz rechts) */}
@@ -3986,7 +4017,7 @@ export default function App() {
                 ? "bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-300"
                 : "bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700/50"
             }`}
-            title="Bibliotheken & Mods neu einlesen (erzwingen)"
+            title={tr("Bibliotheken & Mods neu einlesen (erzwingen)")}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-violet-400" : ""}`} />
           </button>
@@ -4003,13 +4034,13 @@ export default function App() {
               <span className={`text-[9px] font-semibold tracking-wider uppercase px-2 mb-0.5 ${
                 theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
               }`}>
-                Kategorie
+                {tr("Kategorie")}
               </span>
 
               {[
                 {
                   id: "CAT_UEVR",
-                  label: "UEVR Profile",
+                  label: tr("UEVR Profile"),
                   icon: Cpu,
                   count: counts.uevr,
                   color: "text-purple-400",
@@ -4113,13 +4144,13 @@ export default function App() {
               <span className={`text-[9px] font-semibold tracking-wider uppercase px-2 mb-0.5 ${
                 theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
               }`}>
-                Filter & Support
+                {tr("Filter & Support")}
               </span>
 
               {[
                 {
                   id: "FAVORITES",
-                  label: "Favoriten",
+                  label: tr("Favoriten"),
                   icon: <Star className={`w-3 h-3 ${isFilterActive("FAVORITES") ? "fill-orange-500 text-orange-500" : "text-orange-400"}`} />,
                   count: counts.favorites,
                   activeColor: "bg-orange-500/20 text-orange-300 border-orange-500/40",
@@ -4218,7 +4249,7 @@ export default function App() {
               })}
 
               <div className="px-2 pt-1 flex items-center justify-between text-[11px] text-slate-300">
-                <span className={theme === "light" ? "text-slate-700 font-medium" : "text-slate-300"}>Min. Sterne:</span>
+                <span className={theme === "light" ? "text-slate-700 font-medium" : "text-slate-300"}>{tr("Min. Sterne:")}</span>
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => {
                     const ratingId = `RATING_${star}`;
@@ -4234,7 +4265,7 @@ export default function App() {
                             ? "icon-muted text-slate-400 hover:text-slate-700"
                             : "icon-muted text-slate-600 hover:text-slate-400"
                         }`}
-                        title={`Mindestens ${star} Sterne`}
+                        title={tr("Mindestens {n} Sterne", { n: star })}
                       >
                         ★
                       </button>
@@ -4272,7 +4303,7 @@ export default function App() {
                 },
                 {
                   id: "STORE_NONE",
-                  label: "Ohne Store / Flat",
+                  label: tr("Ohne Store / Flat"),
                   icon: null,
                   count: counts.noneStore,
                   activeColor: "bg-violet-600/20 text-violet-200 border-violet-500/40",
@@ -4322,12 +4353,12 @@ export default function App() {
               <span className={`text-[9px] font-semibold tracking-wider uppercase px-2 mb-0.5 ${
                 theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
               }`}>
-                Status / Installation
+                {tr("Status / Installation")}
               </span>
               {[
                 {
                   id: "ALL",
-                  label: "Alle Spiele",
+                  label: tr("Alle Spiele"),
                   icon: <MonitorPlay className="w-3.5 h-3.5 text-slate-400" />,
                   count: counts.all,
                   activeColor: "bg-violet-600/20 text-violet-200 border-violet-500/40",
@@ -4336,7 +4367,7 @@ export default function App() {
                 },
                 {
                   id: "STATUS_MOD_INSTALLED",
-                  label: "Installiert mit Mod",
+                  label: tr("Installiert mit Mod"),
                   icon: <VrHeadsetIcon className="w-3.5 h-3.5 text-emerald-400" />,
                   count: counts.modInstalled,
                   activeColor: "bg-emerald-600/20 text-emerald-200 border-emerald-500/40",
@@ -4345,7 +4376,7 @@ export default function App() {
                 },
                 {
                   id: "STATUS_GAME_INSTALLED",
-                  label: "Spiel installiert",
+                  label: tr("Spiel installiert"),
                   icon: <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />,
                   count: counts.gameInstalled,
                   activeColor: "bg-sky-600/20 text-sky-200 border-sky-500/40",
@@ -4354,7 +4385,7 @@ export default function App() {
                 },
                 {
                   id: "STATUS_NOT_INSTALLED",
-                  label: "Nicht installiert",
+                  label: tr("Nicht installiert"),
                   icon: <span className="inline-block w-2.5 h-2.5 rounded-full bg-slate-600 mx-0.5" />,
                   count: counts.notInstalled,
                   activeColor: "bg-slate-700/40 text-slate-200 border-slate-600/50",
@@ -4363,7 +4394,7 @@ export default function App() {
                 },
                 {
                   id: "STATUS_NOT_OWNED",
-                  label: "Ohne Lizenz",
+                  label: tr("Ohne Lizenz"),
                   icon: <ShoppingCart className="w-3.5 h-3.5 text-amber-400" />,
                   count: counts.notOwned,
                   activeColor: "bg-amber-600/20 text-amber-200 border-amber-500/40",
@@ -4372,7 +4403,7 @@ export default function App() {
                 },
                 {
                   id: "STATUS_HIDDEN",
-                  label: "Ausgeblendet",
+                  label: tr("Ausgeblendet"),
                   icon: <EyeOff className="w-3.5 h-3.5 text-rose-400" />,
                   count: counts.hidden,
                   activeColor: "bg-rose-950/50 text-rose-200 border-rose-500/40",
@@ -4420,7 +4451,7 @@ export default function App() {
 
           <div className="p-2.5 border-t border-slate-800/80 bg-slate-900/80 text-[10px] text-slate-300 flex items-center justify-between">
             <span className={theme === "light" ? "text-slate-700 font-medium" : "text-slate-300"}>Steam & Epic Games</span>
-            <span className="font-mono text-emerald-400">Bereit</span>
+            <span className="font-mono text-emerald-400">{tr("Bereit")}</span>
           </div>
         </aside>
 
@@ -4432,7 +4463,7 @@ export default function App() {
               <Search className="w-3 h-3 absolute left-2.5 top-2 text-slate-300" />
               <input
                 type="text"
-                placeholder="Spiel oder Parameter suchen..."
+                placeholder={tr("Spiel oder Parameter suchen...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full bg-slate-900/80 border border-slate-700/60 rounded pl-7 pr-6 py-0.5 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-500 transition-colors"
@@ -4450,22 +4481,22 @@ export default function App() {
             <div className={`text-[11px] flex items-center gap-2 ${theme === "light" ? "text-slate-700" : "text-slate-300"}`}>
               <div>
                 <span className="font-semibold text-slate-200">{filteredAndSortedGames.length}</span>{" "}
-                von {data?.games.length || 0} Spielen
+                {tr("von {n} Spielen", { n: data?.games.length || 0 })}
               </div>
               {activeFilters.size > 0 && (
                 <button
                   onClick={() => setActiveFilters(new Set())}
                   className="flex items-center gap-1 text-[10px] bg-slate-800 hover:bg-slate-700 text-violet-300 px-2 py-0.5 rounded border border-violet-500/30 transition-colors"
-                  title="Alle aktiven Filter aufheben"
+                  title={tr("Alle aktiven Filter aufheben")}
                 >
-                  <span>{activeFilters.size} aktiv</span>
+                  <span>{tr("{n} aktiv", { n: activeFilters.size })}</span>
                   <X className="w-2.5 h-2.5" />
                 </button>
               )}
               {loading && data && (
                 <div className="flex items-center gap-1.5 text-violet-400 font-medium animate-pulse">
                   <RefreshCw className="w-3 h-3 animate-spin" />
-                  <span>{statusMessage || "Aktualisiere..."}</span>
+                  <span>{statusMessage || tr("Aktualisiere...")}</span>
                 </div>
               )}
             </div>
@@ -4478,12 +4509,12 @@ export default function App() {
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   className="bg-slate-900 border border-slate-700/60 rounded px-1.5 py-0.5 text-[11px] text-slate-300 focus:outline-none focus:border-violet-500"
                 >
-                  <option value="installed">Installiert zuerst</option>
-                  <option value="last-played">Zuletzt gestartet</option>
-                  <option value="rating">Beste Bewertung (★)</option>
+                  <option value="installed">{tr("Installiert zuerst")}</option>
+                  <option value="last-played">{tr("Zuletzt gestartet")}</option>
+                  <option value="rating">{tr("Beste Bewertung (★)")}</option>
                   <option value="name-asc">Name (A → Z)</option>
                   <option value="name-desc">Name (Z → A)</option>
-                  <option value="category">Kategorie</option>
+                  <option value="category">{tr("Kategorie")}</option>
                   <option value="store">Store</option>
                 </select>
               </div>
@@ -4503,12 +4534,12 @@ export default function App() {
             {loading && !data ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-300">
                 <RefreshCw className="w-5 h-5 animate-spin text-violet-400" />
-                <span className="text-xs">{statusMessage || "Lade Daten..."}</span>
+                <span className="text-xs">{statusMessage || tr("Lade Daten...")}</span>
               </div>
             ) : filteredAndSortedGames.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-300 p-8">
                 <AlertCircle className="w-6 h-6 text-slate-400" />
-                <p className="text-xs font-medium text-slate-300">Keine Spiele für diesen Filter gefunden.</p>
+                <p className="text-xs font-medium text-slate-300">{tr("Keine Spiele für diesen Filter gefunden.")}</p>
                 <button
                   onClick={() => {
                     setSearch("");
@@ -4516,7 +4547,7 @@ export default function App() {
                   }}
                   className="text-xs text-violet-400 hover:underline"
                 >
-                  Alle Filter zurücksetzen
+                  {tr("Alle Filter zurücksetzen")}
                 </button>
               </div>
             ) : (
@@ -4556,7 +4587,7 @@ export default function App() {
                             ? "border border-slate-400 bg-white hover:border-slate-600"
                             : "border border-slate-600 bg-slate-900/60 hover:border-slate-400"
                         }`}
-                        title="Alle sichtbaren Einträge auswählen"
+                        title={tr("Alle sichtbaren Einträge auswählen")}
                       >
                         {filteredAndSortedGames.length > 0 &&
                         filteredAndSortedGames.every((g) => selectedGameIds.has(g.id)) ? (
@@ -4569,9 +4600,9 @@ export default function App() {
                     <th className="py-1 px-0.5 w-10 text-center shrink-0">★</th>
                     <th className="py-1 px-0.5 w-8 text-center shrink-0">Store</th>
                     <th className="py-1 px-0.5 w-9 text-center shrink-0">Status</th>
-                    <th className="py-1 px-2.5 min-w-0 font-medium">Spielname</th>
-                    <th className="py-1 px-1.5 w-20 text-center shrink-0">Start</th>
-                    <th className="py-1 px-2 w-36 text-right shrink-0">Aktionen</th>
+                    <th className="py-1 px-2.5 min-w-0 font-medium">{tr("Spielname")}</th>
+                    <th className="py-1 px-1.5 w-20 text-center shrink-0">{tr("Start")}</th>
+                    <th className="py-1 px-2 w-36 text-right shrink-0">{tr("Aktionen")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/40">
@@ -4639,7 +4670,7 @@ export default function App() {
                                 ? "border border-blue-300 bg-blue-700/40 hover:border-white"
                                 : "border border-slate-600 bg-slate-900/60 hover:border-slate-400"
                             }`}
-                            title={isMultiSelected ? "Auswahl aufheben" : "Eintrag auswählen"}
+                            title={isMultiSelected ? tr("Auswahl aufheben") : tr("Eintrag auswählen")}
                           >
                             {isMultiSelected && <Check className="w-2.5 h-2.5 stroke-[3] checkmark-white" style={{ color: "#ffffff", stroke: "#ffffff" }} />}
                           </button>
@@ -4656,7 +4687,7 @@ export default function App() {
                                 });
                               }}
                               className="text-[11px] leading-none hover:scale-125 transition-transform"
-                              title={`Bewertung: ${meta.rating}/5 Sterne`}
+                              title={tr("Bewertung: {n}/5 Sterne", { n: meta.rating })}
                             >
                               {meta.rating > 0 ? (
                                 <span className={`font-bold ${
@@ -4686,7 +4717,7 @@ export default function App() {
                                 updateGameMeta(game.id, { favorite: !meta.favorite });
                               }}
                               className="p-0.5 hover:scale-125 transition-transform"
-                              title={meta.favorite ? "Favorit entfernen" : "Als Favorit markieren"}
+                              title={meta.favorite ? tr("Favorit entfernen") : tr("Als Favorit markieren")}
                             >
                               {/* Medaille als Kreis mit Stern (ohne Band) */}
                               <svg
@@ -4736,7 +4767,7 @@ export default function App() {
                           {game.is_installed_on_pc ? (
                             game.is_mod_installed ? (
                               <span
-                                title="Spiel + VR-Mod installiert (Spielbereit in VR)"
+                                title={tr("Spiel + VR-Mod installiert (Spielbereit in VR)")}
                                 className="inline-flex items-center justify-center hover:scale-110 transition-transform"
                               >
                                 <VrHeadsetIcon
@@ -4751,7 +4782,7 @@ export default function App() {
                               </span>
                             ) : (
                               <span
-                                title="Spiel auf PC installiert (VR-Mod noch nicht installiert)"
+                                title={tr("Spiel auf PC installiert (VR-Mod noch nicht installiert)")}
                                 className="inline-flex items-center justify-center hover:scale-110 transition-transform"
                               >
                                 <CheckCircle2
@@ -4772,7 +4803,7 @@ export default function App() {
                             )
                           ) : (
                             <span
-                              title="Nicht installiert"
+                              title={tr("Nicht installiert")}
                               className={`inline-block w-1.5 h-1.5 rounded-full ${
                                 isDetailSelected || isMultiSelected ? "bg-white/65" : "bg-slate-700"
                               }`}
@@ -4816,13 +4847,13 @@ export default function App() {
                                       ? "bg-rose-200 hover:bg-rose-300 text-black border border-rose-300"
                                       : "bg-rose-600 hover:bg-rose-500 text-white border border-rose-400"
                                   }`}
-                                  title="Ausgewählte Einträge zusammen verwalten"
+                                  title={tr("Ausgewählte Einträge zusammen verwalten")}
                                 >
                                   <Trash2 className={`w-3 h-3 shrink-0 ${theme === "light" ? "text-black" : "text-white"}`} />
                                   <span>
                                     {multiSelectedGames.some((g) => getGameMeta(g.id).hidden)
-                                      ? `${selectedGameIds.size} Einträge löschen oder einblenden`
-                                      : `${selectedGameIds.size} Einträge löschen oder verstecken`}
+                                      ? tr("{n} Einträge löschen oder einblenden", { n: selectedGameIds.size })
+                                      : tr("{n} Einträge löschen oder verstecken", { n: selectedGameIds.size })}
                                   </span>
                                 </button>
                               )}
@@ -4835,7 +4866,7 @@ export default function App() {
                                   ? "text-blue-100 opacity-95 font-semibold"
                                   : `opacity-80 group-hover:opacity-100 ${badge.textColor}`
                               }`}
-                              title={`Mod-Typ: ${badge.label}`}
+                              title={tr("Mod-Typ: {type}", { type: badge.label })}
                             >
                               {badge.label}
                             </span>
@@ -4852,8 +4883,8 @@ export default function App() {
                               <button
                                 title={
                                   game.category === "UEVR" && !meta.custom_launcher_path
-                                    ? "Spiel mit UEVR Profil starten"
-                                    : "Mit VR-Launcher starten"
+                                    ? tr("Spiel mit UEVR Profil starten")
+                                    : tr("Mit VR-Launcher starten")
                                 }
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -4878,8 +4909,10 @@ export default function App() {
                                 <button
                                   title={
                                     meta.launch_arguments
-                                      ? `Starten mit Parametern: ${meta.launch_arguments}`
-                                      : `Spiel ${game.store !== "None" && game.store !== "Standalone" ? `mit ${game.store}` : "direkt"} starten`
+                                      ? tr("Starten mit Parametern: {args}", { args: meta.launch_arguments })
+                                      : game.store !== "None" && game.store !== "Standalone"
+                                      ? tr("Spiel mit {store} starten", { store: game.store })
+                                      : tr("Spiel direkt starten")
                                   }
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -4898,7 +4931,7 @@ export default function App() {
                                 </button>
                               ) : game.is_in_library && game.matched_steam_app_id ? (
                                 <button
-                                  title={`Spiel über ${game.store !== "None" ? game.store : "Store"} installieren`}
+                                  title={tr("Spiel über {store} installieren", { store: game.store !== "None" ? game.store : "Store" })}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     installStoreGame(game.matched_steam_app_id, game.store);
@@ -4909,7 +4942,7 @@ export default function App() {
                                 </button>
                               ) : (
                                 <button
-                                  title={`Nicht in Bibliothek – Im ${game.store !== "None" ? game.store : "Store"} kaufen / ansehen`}
+                                  title={tr("Nicht in Bibliothek – Im {store} kaufen / ansehen", { store: game.store !== "None" ? game.store : "Store" })}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     openStorePage(game.store, game.matched_steam_app_id, game.name);
@@ -4931,10 +4964,10 @@ export default function App() {
                               disabled={installingGameId === game.id}
                               title={
                                 installingGameId === game.id
-                                  ? "Mod wird installiert..."
+                                  ? tr("Mod wird installiert...")
                                   : game.category === "UEVR"
-                                  ? (game.active_profile_path || game.is_mod_installed ? "Profil ersetzen" : "Profil installieren")
-                                  : (game.is_mod_installed ? "Mod neu installieren" : "Mod installieren")
+                                  ? (game.active_profile_path || game.is_mod_installed ? tr("Profil ersetzen") : tr("Profil installieren"))
+                                  : (game.is_mod_installed ? tr("Mod neu installieren") : tr("Mod installieren"))
                               }
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -4951,7 +4984,7 @@ export default function App() {
 
                             {/* Slot 2: Mod-Ordner / UEVR-Profilordner öffnen */}
                             <button
-                              title={game.category === "UEVR" && game.active_profile_path ? "UEVR-Profilordner (Roaming) öffnen" : "Mod-Ordner öffnen"}
+                              title={game.category === "UEVR" && game.active_profile_path ? tr("UEVR-Profilordner (Roaming) öffnen") : tr("Mod-Ordner öffnen")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openPath((game.category === "UEVR" && game.active_profile_path) ? game.active_profile_path : game.folder_path);
@@ -4968,7 +5001,7 @@ export default function App() {
                             {/* Slot 3: Spiele-Installationsordner öffnen */}
                             {game.matched_steam_path ? (
                               <button
-                                title="Spiele-Installationsordner öffnen"
+                                title={tr("Spiele-Installationsordner öffnen")}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   openPath(game.matched_steam_path!);
@@ -4986,7 +5019,7 @@ export default function App() {
                             )}
 
                             <button
-                              title="Eintrag und Mod Datei(en) entfernen"
+                              title={tr("Eintrag und Mod Datei(en) entfernen")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openDeleteModal(game);
@@ -5036,7 +5069,7 @@ export default function App() {
                             ? "bg-white hover:bg-slate-100 text-indigo-600 border-slate-300 shadow-2xs"
                             : "bg-slate-800 hover:bg-slate-700 text-indigo-400 border-slate-700/60"
                         }`}
-                        title="Andere Launcher-Datei auswählen..."
+                        title={tr("Andere Launcher-Datei auswählen...")}
                       >
                         <FolderOpen className="w-3 h-3" />
                       </button>
@@ -5048,7 +5081,7 @@ export default function App() {
                             ? "bg-white hover:bg-rose-50 text-rose-600 border-slate-300 hover:border-rose-300 shadow-2xs"
                             : "bg-slate-800 hover:bg-rose-950/60 text-rose-400 border-slate-700/60 hover:border-rose-700/60"
                         }`}
-                        title="Launcher-Eintrag löschen (ohne Launcher starten)"
+                        title={tr("Launcher-Eintrag löschen (ohne Launcher starten)")}
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -5060,7 +5093,7 @@ export default function App() {
                           theme === "light" ? "text-slate-600" : "text-slate-400"
                         }`}
                       >
-                        {meta.disable_launcher ? "Ohne Launcher" : "Kein Launcher"}
+                        {meta.disable_launcher ? tr("Ohne Launcher") : tr("Kein Launcher")}
                       </span>
                       <button
                         type="button"
@@ -5070,10 +5103,10 @@ export default function App() {
                             ? "bg-white hover:bg-slate-100 text-slate-800 border-slate-300 shadow-2xs"
                             : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/60"
                         }`}
-                        title="Launcher-Datei vom PC auswählen..."
+                        title={tr("Launcher-Datei vom PC auswählen...")}
                       >
                         <FolderOpen className={`w-3 h-3 ${theme === "light" ? "text-indigo-600" : "text-indigo-400"}`} />
-                        <span>Launcher auswählen...</span>
+                        <span>{tr("Launcher auswählen...")}</span>
                       </button>
                     </div>
                   );
@@ -5084,10 +5117,10 @@ export default function App() {
                   <button
                     onClick={() => {
                       updateGameMeta(selectedGame.id, { hidden: false });
-                      showNotification(`"${selectedGame.name}" wieder eingeblendet.`);
+                      showNotification(tr("\"{name}\" wieder eingeblendet.", { name: selectedGame.name }));
                     }}
                     className="p-1 text-emerald-400 hover:text-emerald-300 rounded hover:bg-slate-800 transition-colors"
-                    title="Eintrag wieder einblenden"
+                    title={tr("Eintrag wieder einblenden")}
                   >
                     <Eye className="w-4 h-4" />
                   </button>
@@ -5095,11 +5128,11 @@ export default function App() {
                   <button
                     onClick={() => {
                       updateGameMeta(selectedGame.id, { hidden: true });
-                      showNotification(`"${selectedGame.name}" ausgeblendet.`);
+                      showNotification(tr("\"{name}\" ausgeblendet.", { name: selectedGame.name }));
                       setSelectedGame(null);
                     }}
                     className="p-1 text-slate-400 hover:text-amber-400 rounded hover:bg-slate-800 transition-colors"
-                    title="Eintrag ausblenden (Dateien behalten)"
+                    title={tr("Eintrag ausblenden (Dateien behalten)")}
                   >
                     <EyeOff className="w-4 h-4" />
                   </button>
@@ -5132,8 +5165,8 @@ export default function App() {
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>
                     {selectedGame.category === "UEVR" && !getGameMeta(selectedGame.id).custom_launcher_path
-                      ? "Spiel mit UEVR Profil starten"
-                      : "Mit VR-Launcher starten"}
+                      ? tr("Spiel mit UEVR Profil starten")
+                      : tr("Mit VR-Launcher starten")}
                   </span>
                 </button>
               ) : null}
@@ -5155,7 +5188,9 @@ export default function App() {
                 >
                   <Play className="w-3.5 h-3.5 fill-current text-white" />
                   <span className="text-white">
-                    Spiel {selectedGame.store !== "None" && selectedGame.store !== "Standalone" ? `mit ${selectedGame.store}` : "direkt"} starten
+                    {selectedGame.store !== "None" && selectedGame.store !== "Standalone"
+                      ? tr("Spiel mit {store} starten", { store: selectedGame.store })
+                      : tr("Spiel direkt starten")}
                   </span>
                 </button>
               )}
@@ -5166,7 +5201,7 @@ export default function App() {
               <div className="flex items-center gap-1.5 mt-1.5">
                 <input
                   type="text"
-                  placeholder="Startparameter"
+                  placeholder={tr("Startparameter")}
                   value={launchArgsText}
                   onChange={(e) => setLaunchArgsText(e.target.value)}
                   onKeyDown={(e) => {
@@ -5176,7 +5211,7 @@ export default function App() {
                 />
                 <button
                   onClick={saveLaunchArgs}
-                  title="Startparameter speichern"
+                  title={tr("Startparameter speichern")}
                   className={`p-1.5 rounded border transition-colors shrink-0 cursor-pointer ${
                     theme === "light"
                       ? "bg-white hover:bg-violet-600 text-slate-700 hover:text-white border-slate-300 shadow-2xs"
@@ -5203,7 +5238,7 @@ export default function App() {
                   >
                     <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500" />
                     <div className="min-w-0 flex-1">
-                      <div>Laut Anleitung{src} werden Startparameter benötigt:</div>
+                      <div>{tr("Laut Anleitung{src} werden Startparameter benötigt:", { src })}</div>
                       <code className="font-mono text-[10.5px] break-all">{missing.join(" ")}</code>
                     </div>
                     <button
@@ -5211,7 +5246,7 @@ export default function App() {
                       onClick={() => applyHintArgs(missing)}
                       className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-[10.5px] font-semibold shrink-0 cursor-pointer"
                     >
-                      Übernehmen
+                      {tr("Übernehmen")}
                     </button>
                   </div>
                 ) : (
@@ -5220,7 +5255,7 @@ export default function App() {
                     title={modHints.launch_args_excerpt || ""}
                   >
                     <CheckCircle2 className="w-3 h-3" />
-                    <span>Startparameter laut Anleitung gesetzt</span>
+                    <span>{tr("Startparameter laut Anleitung gesetzt")}</span>
                   </div>
                 );
               })()}
@@ -5250,14 +5285,14 @@ export default function App() {
                     />
                     <button
                       onClick={saveGithubRepo}
-                      title="GitHub Repository speichern"
+                      title={tr("GitHub Repository speichern")}
                       className="p-1 rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors shrink-0"
                     >
                       <Save className="w-3 h-3" />
                     </button>
                     <button
                       onClick={() => setIsEditingGithub(false)}
-                      title="Abbrechen"
+                      title={tr("Abbrechen")}
                       className="p-1 rounded text-slate-400 hover:text-white transition-colors shrink-0"
                     >
                       <X className="w-3 h-3" />
@@ -5281,14 +5316,14 @@ export default function App() {
                         <span className="truncate">github.com/{getGameMeta(selectedGame.id).custom_github_repo || selectedGame.github_repo}</span>
                       </button>
                     ) : (
-                      <span className={`italic ${theme === "light" ? "text-slate-700" : "text-slate-300"}`}>Kein GitHub Repository</span>
+                      <span className={`italic ${theme === "light" ? "text-slate-700" : "text-slate-300"}`}>{tr("Kein GitHub Repository")}</span>
                     )}
                     <button
                       onClick={() => {
                         setCustomGithubInput(getGameMeta(selectedGame.id).custom_github_repo || selectedGame.github_repo || "");
                         setIsEditingGithub(true);
                       }}
-                      title="GitHub Link bearbeiten"
+                      title={tr("GitHub Link bearbeiten")}
                       className={`p-1 rounded transition-colors shrink-0 ml-1 ${
                         theme === "light"
                           ? "text-slate-700 hover:text-blue-700 hover:bg-slate-200"
@@ -5317,10 +5352,10 @@ export default function App() {
                   )}
                   <span>
                     {installingGameId === selectedGame.id
-                      ? "Installiere..."
+                      ? tr("Installiere...")
                       : selectedGame.category === "UEVR"
-                      ? (selectedGame.active_profile_path || selectedGame.is_mod_installed ? "Profil ersetzen" : "Profil installieren")
-                      : (selectedGame.is_mod_installed ? "Mod neu installieren" : "Mod installieren")}
+                      ? (selectedGame.active_profile_path || selectedGame.is_mod_installed ? tr("Profil ersetzen") : tr("Profil installieren"))
+                      : (selectedGame.is_mod_installed ? tr("Mod neu installieren") : tr("Mod installieren"))}
                   </span>
                 </button>
 
@@ -5339,7 +5374,7 @@ export default function App() {
                   }`}
                 >
                   <Trash2 className={`w-3.5 h-3.5 ${theme === "light" ? "text-rose-700" : "text-rose-400"}`} />
-                  <span>{selectedGame.category === "UEVR" ? "Profil löschen" : "Mod entfernen"}</span>
+                  <span>{selectedGame.category === "UEVR" ? tr("Profil löschen") : tr("Mod entfernen")}</span>
                 </button>
               </div>
 
@@ -5355,7 +5390,7 @@ export default function App() {
                         : "bg-slate-800/40 text-slate-500 border border-slate-800 cursor-not-allowed"
                       : "bg-sky-600 hover:bg-sky-500 text-white shadow-sm"
                   }`}
-                  title={selectedGame.is_installed_on_pc ? "Spiel ist bereits installiert" : `Spiel über ${selectedGame.store !== "None" ? selectedGame.store : "Store"} installieren`}
+                  title={selectedGame.is_installed_on_pc ? tr("Spiel ist bereits installiert") : tr("Spiel über {store} installieren", { store: selectedGame.store !== "None" ? selectedGame.store : "Store" })}
                 >
                   <DownloadCloud
                     className={`w-3.5 h-3.5 ${!selectedGame.is_installed_on_pc ? "text-white" : ""}`}
@@ -5365,7 +5400,7 @@ export default function App() {
                     className={!selectedGame.is_installed_on_pc ? "text-white" : ""}
                     style={!selectedGame.is_installed_on_pc ? { color: "#ffffff" } : undefined}
                   >
-                    Spiel installieren
+                    {tr("Spiel installieren")}
                   </span>
                 </button>
 
@@ -5381,10 +5416,10 @@ export default function App() {
                       ? "bg-rose-100 hover:bg-rose-200 text-rose-950 border-rose-300 shadow-xs"
                       : "bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-200 border-slate-700/60"
                   }`}
-                  title={!selectedGame.is_installed_on_pc ? "Spiel ist nicht installiert" : "Spiel deinstallieren"}
+                  title={!selectedGame.is_installed_on_pc ? tr("Spiel ist nicht installiert") : tr("Spiel deinstallieren")}
                 >
                   <Trash2 className={`w-3.5 h-3.5 ${!selectedGame.is_installed_on_pc ? (theme === "light" ? "text-slate-400" : "text-slate-500") : (theme === "light" ? "text-rose-700" : "text-rose-400")}`} />
-                  <span>Spiel deinstallieren</span>
+                  <span>{tr("Spiel deinstallieren")}</span>
                 </button>
               </div>
 
@@ -5393,7 +5428,7 @@ export default function App() {
                   <button
                     onClick={() => handleUpdateUevrSourceZip(selectedGame)}
                     className="py-1.5 px-1 rounded bg-indigo-700/80 hover:bg-indigo-600 text-white text-[10.5px] font-medium flex items-center justify-center gap-1 border border-indigo-500/40 transition-colors truncate"
-                    title="Aktualisiert das ZIP im Mod-Ordner mit dem aktuellen Stand aus AppData"
+                    title={tr("Aktualisiert das ZIP im Mod-Ordner mit dem aktuellen Stand aus AppData")}
                   >
                     <RefreshCw className="w-3 h-3 shrink-0" />
                     <span className="truncate">Update Source-ZIP</span>
@@ -5402,7 +5437,7 @@ export default function App() {
                   <button
                     onClick={() => exportUevrProfile(selectedGame)}
                     className="py-1.5 px-1 rounded bg-purple-700/80 hover:bg-purple-600 text-white text-[10.5px] font-medium flex items-center justify-center gap-1 border border-purple-500/30 transition-colors truncate"
-                    title="Aktives Profil als ZIP exportieren"
+                    title={tr("Aktives Profil als ZIP exportieren")}
                   >
                     <Upload className="w-3 h-3 shrink-0" />
                     <span className="truncate">Zip Export</span>
@@ -5415,7 +5450,7 @@ export default function App() {
                         ? "bg-slate-200 hover:bg-slate-300 text-slate-900 border-slate-400 shadow-xs"
                         : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700/50"
                     }`}
-                    title="Profil aus ZIP importieren"
+                    title={tr("Profil aus ZIP importieren")}
                   >
                     <DownloadCloud className={`w-3 h-3 shrink-0 ${theme === "light" ? "text-slate-800" : ""}`} />
                     <span className="truncate">Zip Import</span>
@@ -5478,7 +5513,7 @@ export default function App() {
                 {/* Kategorie 2: Tracking (Farbe: Cyan - 6DOF ODER 3DOF) */}
                 <button
                   type="button"
-                  title="6DOF Tracking (Volle Bewegungsfreiheit)"
+                  title={tr("6DOF Tracking (Volle Bewegungsfreiheit)")}
                   onClick={() => {
                     const current = !!getGameMeta(selectedGame.id).six_dof;
                     updateGameMeta(selectedGame.id, {
@@ -5500,7 +5535,7 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  title="3DOF Tracking (Nur Kopfdrehung)"
+                  title={tr("3DOF Tracking (Nur Kopfdrehung)")}
                   onClick={() => {
                     const current = !!getGameMeta(selectedGame.id).three_dof;
                     updateGameMeta(selectedGame.id, {
@@ -5524,7 +5559,7 @@ export default function App() {
                 {/* Kategorie 3: Perspektive (Farbe: Emerald - 1st Person ODER 3rd Person) */}
                 <button
                   type="button"
-                  title="1st Person (Egoperspektive)"
+                  title={tr("1st Person (Egoperspektive)")}
                   onClick={() => {
                     const current = !!getGameMeta(selectedGame.id).first_person;
                     updateGameMeta(selectedGame.id, {
@@ -5546,7 +5581,7 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  title="3rd Person (Dritte-Person-Perspektive)"
+                  title={tr("3rd Person (Dritte-Person-Perspektive)")}
                   onClick={() => {
                     const current = !!getGameMeta(selectedGame.id).third_person;
                     updateGameMeta(selectedGame.id, {
@@ -5612,7 +5647,7 @@ export default function App() {
                     : (theme === "light" ? "border-transparent text-slate-700 hover:text-slate-900 font-medium" : "border-transparent text-slate-300 hover:text-white")
                 }`}
               >
-                Notizen
+                {tr("Notizen")}
               </button>
 
               <button
@@ -5642,7 +5677,7 @@ export default function App() {
                   {guideLoading ? (
                     <div className="flex items-center justify-center py-6 text-slate-300 gap-2">
                       <RefreshCw className="w-4 h-4 animate-spin text-violet-400" />
-                      <span>Lade Readme...</span>
+                      <span>{tr("Lade Readme...")}</span>
                     </div>
                   ) : guideContent ? (
                     <div className="prose prose-invert prose-xs max-w-none text-slate-300 leading-relaxed space-y-2">
@@ -5651,9 +5686,9 @@ export default function App() {
                   ) : (
                     <div className="py-6 text-center text-slate-300 flex flex-col items-center gap-1.5">
                       <FileText className="w-6 h-6 text-slate-400" />
-                      <p>Keine gesonderte ReadMe oder Anleitung vorhanden.</p>
+                      <p>{tr("Keine gesonderte ReadMe oder Anleitung vorhanden.")}</p>
                       <p className="text-[11px] text-slate-300">
-                        Dateien liegen im Mod-Ordner bereit.
+                        {tr("Dateien liegen im Mod-Ordner bereit.")}
                       </p>
                     </div>
                   )}
@@ -5671,7 +5706,7 @@ export default function App() {
                         <div className="flex items-center gap-2 min-w-0">
                           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
                           <span className="text-[11px] leading-tight">
-                            Dieses Profil ist noch nicht in AppData installiert. Backups im Mod-Ordner können nicht direkt editiert werden. Bitte installiere das Profil zuerst, um Einstellungen zu bearbeiten.
+                            {tr("Dieses Profil ist noch nicht in AppData installiert. Backups im Mod-Ordner können nicht direkt editiert werden. Bitte installiere das Profil zuerst, um Einstellungen zu bearbeiten.")}
                           </span>
                         </div>
                         <button
@@ -5679,18 +5714,18 @@ export default function App() {
                           className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] whitespace-nowrap transition-colors shadow-sm shrink-0 flex items-center gap-1"
                         >
                           <Archive className="w-3.5 h-3.5" />
-                          <span>Profil installieren</span>
+                          <span>{tr("Profil installieren")}</span>
                         </button>
                       </div>
                     ) : uevrConfigLoading ? (
                       <div className="flex items-center justify-center py-6 text-slate-400 gap-2">
                         <RefreshCw className="w-4 h-4 animate-spin text-purple-400" />
-                        <span>Lade config.txt...</span>
+                        <span>{tr("Lade config.txt...")}</span>
                       </div>
                     ) : Object.keys(uevrConfigMap).length === 0 && !uevrRawText ? (
                       <div className="py-6 text-center text-slate-400 space-y-2">
                         <Cpu className="w-8 h-8 mx-auto text-slate-600" />
-                        <p>Noch keine config.txt vorhanden.</p>
+                        <p>{tr("Noch keine config.txt vorhanden.")}</p>
                         <button
                           onClick={() => {
                             const defaultCfg =
@@ -5708,7 +5743,7 @@ export default function App() {
                           }}
                           className="px-2 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white text-[11px]"
                         >
-                          Standard-Konfiguration anlegen
+                          {tr("Standard-Konfiguration anlegen")}
                         </button>
                       </div>
                     ) : (
@@ -5717,7 +5752,7 @@ export default function App() {
                           <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <input
                             type="text"
-                            placeholder="Optionen durchsuchen (z.B. Remember, Hook, Aim, Stereo)..."
+                            placeholder={tr("Optionen durchsuchen (z.B. Remember, Hook, Aim, Stereo)...")}
                             value={uevrConfigFilter}
                             onChange={(e) => setUevrConfigFilter(e.target.value)}
                             className="bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none w-full"
@@ -5753,7 +5788,9 @@ export default function App() {
                                     !filterLower ||
                                     opt.key.toLowerCase().includes(filterLower) ||
                                     opt.name.toLowerCase().includes(filterLower) ||
-                                    opt.desc.toLowerCase().includes(filterLower)
+                                    opt.desc.toLowerCase().includes(filterLower) ||
+                                    tr(opt.name).toLowerCase().includes(filterLower) ||
+                                    tr(opt.desc).toLowerCase().includes(filterLower)
                                 );
 
                                 if (filteredOptions.length === 0) return null;
@@ -5767,7 +5804,7 @@ export default function App() {
                                       <span className={`text-[10px] font-bold uppercase tracking-wide ${
                                         theme === "light" ? "text-purple-700 font-extrabold" : "text-purple-300"
                                       }`}>
-                                        {group.title}
+                                        {tr(group.title)}
                                       </span>
                                     </div>
 
@@ -5783,7 +5820,7 @@ export default function App() {
                                           return (
                                             <label
                                               key={opt.key}
-                                              title={`${opt.name}: ${opt.desc}`}
+                                              title={`${tr(opt.name)}: ${tr(opt.desc)}`}
                                               className={`flex items-center gap-2 py-0.5 px-1.5 rounded transition-colors ${
                                                 !isProfileInAppdata
                                                   ? "cursor-not-allowed opacity-75"
@@ -5817,7 +5854,7 @@ export default function App() {
                                           return (
                                             <div
                                               key={opt.key}
-                                              title={`${opt.name}: ${opt.desc}`}
+                                              title={`${tr(opt.name)}: ${tr(opt.desc)}`}
                                               className="flex items-center justify-between gap-2 py-0.5 px-1.5 rounded hover:bg-slate-800/80 transition-colors"
                                             >
                                               <span className="text-[11px] font-mono text-slate-300 truncate">
@@ -5835,7 +5872,7 @@ export default function App() {
                                               >
                                                 {opt.options?.map((sub) => (
                                                  <option key={sub.value} value={sub.value}>
-                                                    {sub.label}
+                                                    {tr(sub.label)}
                                                   </option>
                                                 ))}
                                               </select>
@@ -5847,7 +5884,7 @@ export default function App() {
                                           return (
                                             <div
                                               key={opt.key}
-                                              title={`${opt.name}: ${opt.desc}`}
+                                              title={`${tr(opt.name)}: ${tr(opt.desc)}`}
                                               className="flex items-center justify-between gap-2 py-0.5 px-1.5 rounded hover:bg-slate-800/80 transition-colors"
                                             >
                                               <span className="text-[11px] font-mono text-slate-300 truncate">
@@ -5879,10 +5916,10 @@ export default function App() {
                                 <div className="p-2 rounded-lg bg-slate-800/30 border border-slate-700/50 space-y-1.5">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wide">
-                                      Weitere Profil-Optionen (Aus config.txt)
+                                      {tr("Weitere Profil-Optionen (Aus config.txt)")}
                                     </span>
                                     <span className="text-[9px] bg-slate-700/50 text-slate-300 px-1.5 py-0.5 rounded font-mono">
-                                      {extraKeys.length} Parameter
+                                      {tr("{n} Parameter", { n: extraKeys.length })}
                                     </span>
                                   </div>
                                   <div className="space-y-0.5 max-h-60 overflow-y-auto pr-1">
@@ -5964,12 +6001,12 @@ export default function App() {
                                     {configSaveSuccess ? (
                                       <>
                                         <CheckCircle2 className="w-4 h-4" />
-                                        <span>Gespeichert!</span>
+                                        <span>{tr("Gespeichert!")}</span>
                                       </>
                                     ) : (
                                       <>
                                         <Save className="w-4 h-4" />
-                                        <span>UEVR-Konfiguration speichern</span>
+                                        <span>{tr("UEVR-Konfiguration speichern")}</span>
                                       </>
                                     )}
                                   </button>
@@ -5979,7 +6016,7 @@ export default function App() {
                                     className="w-full py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-500 text-white transition-all"
                                   >
                                     <Archive className="w-4 h-4" />
-                                    <span>Profil nach AppData installieren, um es zu editieren</span>
+                                    <span>{tr("Profil nach AppData installieren, um es zu editieren")}</span>
                                   </button>
                                 )}
                               </div>
@@ -5999,15 +6036,15 @@ export default function App() {
                     <span className={`text-[10px] font-semibold tracking-wider uppercase block mb-1 ${
                       theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                     }`}>
-                      Meine persönlichen Notizen
+                      {tr("Meine persönlichen Notizen")}
                     </span>
                     <p className={`text-[10px] mb-1 ${theme === "light" ? "text-slate-700" : "text-slate-300"}`}>
-                      Grafikeinstellungen, Tastenbelegung, Auflösung oder Tipps:
+                      {tr("Grafikeinstellungen, Tastenbelegung, Auflösung oder Tipps:")}
                     </p>
                     <textarea
                       value={personalNoteText || (selectedGame && data?.user_metadata[selectedGame.id]?.user_notes) || ""}
                       onChange={(e) => setPersonalNoteText(e.target.value)}
-                      placeholder="z.B. Installation, Ausführung, Grafikeinstellungen..."
+                      placeholder={tr("z.B. Installation, Ausführung, Grafikeinstellungen...")}
                       className="w-full h-64 bg-slate-950 border border-slate-700/60 rounded p-2.5 text-[11px] font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 leading-relaxed resize-y"
                     />
                   </div>
@@ -6017,12 +6054,12 @@ export default function App() {
                       updateGameMeta(selectedGame.id, {
                         user_notes: personalNoteText
                       });
-                      showNotification("Notizen gespeichert!");
+                      showNotification(tr("Notizen gespeichert!"));
                     }}
                     className="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold flex items-center justify-center gap-1.5 text-xs shadow-sm"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Notizen speichern</span>
+                    <span>{tr("Notizen speichern")}</span>
                   </button>
                 </div>
               )}
@@ -6070,7 +6107,7 @@ export default function App() {
                   if (!iso) return "";
                   const d = new Date(iso);
                   if (isNaN(d.getTime())) return "";
-                  return d.toLocaleDateString("de-DE", {
+                  return d.toLocaleDateString(uiLocale(), {
                     day: "2-digit",
                     month: "2-digit",
                     year: "numeric",
@@ -6095,7 +6132,7 @@ export default function App() {
                           <span className={`text-[11px] font-bold tracking-wider uppercase ${
                             theme === "light" ? "text-slate-800" : "text-slate-100"
                           }`}>
-                            Lokal
+                            {tr("Lokal")}
                           </span>
                           <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
                             theme === "light" ? "bg-slate-200 text-slate-700 font-medium" : "bg-slate-800 text-slate-300"
@@ -6111,7 +6148,7 @@ export default function App() {
                               ? "text-slate-700 hover:text-indigo-700 hover:bg-slate-100"
                               : "text-slate-300 hover:text-white hover:bg-slate-800"
                           }`}
-                          title="Lokalen Mod-Ordner im Explorer öffnen"
+                          title={tr("Lokalen Mod-Ordner im Explorer öffnen")}
                         >
                           <FolderOpen className={`w-3.5 h-3.5 ${theme === "light" ? "text-indigo-600" : "text-indigo-400"}`} />
                         </button>
@@ -6124,13 +6161,13 @@ export default function App() {
                             <span className={`text-[9px] font-semibold tracking-wider uppercase ${
                               theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                             }`}>
-                              Mod-Archive & Versionen ({archiveFiles.length})
+                              {tr("Mod-Archive & Versionen ({n})", { n: archiveFiles.length })}
                             </span>
                             {archiveFiles.length > 1 && (
                               <span className={`text-[10px] font-medium ${
                                 theme === "light" ? "text-indigo-700" : "text-indigo-400"
                               }`}>
-                                {archiveFiles.length} Versionen verfügbar
+                                {tr("{n} Versionen verfügbar", { n: archiveFiles.length })}
                               </span>
                             )}
                           </div>
@@ -6143,7 +6180,7 @@ export default function App() {
                             }`}>
                               <Sparkles className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${theme === "light" ? "text-indigo-600" : "text-indigo-400"}`} />
                               <span>
-                                Wähle die gewünschte Version aus, die bei der Installation verwendet werden soll.
+                                {tr("Wähle die gewünschte Version aus, die bei der Installation verwendet werden soll.")}
                               </span>
                             </div>
                           )}
@@ -6165,7 +6202,7 @@ export default function App() {
                                       updateGameMeta(selectedGame.id, {
                                         selected_source_archive: file.relative_path,
                                       });
-                                      showNotification(`Version "${file.name}" ausgewählt.`);
+                                      showNotification(tr("Version \"{name}\" ausgewählt.", { name: file.name }));
                                     }
                                   }}
                                   className={`p-2.5 rounded-lg border transition-all cursor-pointer ${
@@ -6187,7 +6224,7 @@ export default function App() {
                                             updateGameMeta(selectedGame.id, {
                                               selected_source_archive: file.relative_path,
                                             });
-                                            showNotification(`Version "${file.name}" ausgewählt.`);
+                                            showNotification(tr("Version \"{name}\" ausgewählt.", { name: file.name }));
                                           }
                                         }}
                                         className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
@@ -6195,7 +6232,7 @@ export default function App() {
                                             ? "border-indigo-400 bg-indigo-600 text-white"
                                             : "border-slate-500 hover:border-slate-300 bg-slate-950"
                                         }`}
-                                        title="Als aktive Version für Installation auswählen"
+                                        title={tr("Als aktive Version für Installation auswählen")}
                                       >
                                         {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" style={{ backgroundColor: "#ffffff" }} />}
                                       </button>
@@ -6212,7 +6249,7 @@ export default function App() {
                                                 ? "bg-indigo-100 text-indigo-800 border-indigo-300"
                                                 : "bg-indigo-500/20 text-indigo-300 border-indigo-500/30"
                                             }`}>
-                                              Aktiv
+                                              {tr("Aktiv")}
                                             </span>
                                           )}
                                         </div>
@@ -6224,7 +6261,7 @@ export default function App() {
                                             </span>
                                           )}
                                           {file.modified_timestamp > 0 && (
-                                            <span className="flex items-center gap-1" title="Erstell-/Änderungsdatum">
+                                            <span className="flex items-center gap-1" title={tr("Erstell-/Änderungsdatum")}>
                                               <Clock className="w-3 h-3 text-slate-400" />
                                               {formatTimestamp(file.modified_timestamp)}
                                             </span>
@@ -6258,10 +6295,10 @@ export default function App() {
                                               ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm"
                                               : "bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
                                           }`}
-                                          title={`Diese Version (${file.name}) installieren oder wechseln`}
+                                          title={tr("Diese Version ({name}) installieren oder wechseln", { name: file.name })}
                                         >
                                           <PackageCheck className="w-3 h-3" />
-                                          <span>{selectedGame.is_mod_installed ? "Wechseln" : "Installieren"}</span>
+                                          <span>{selectedGame.is_mod_installed ? tr("Wechseln") : tr("Installieren")}</span>
                                         </button>
                                       )}
 
@@ -6272,7 +6309,7 @@ export default function App() {
                                           openPath(fullPath);
                                         }}
                                         className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
-                                        title="Datei im Explorer öffnen"
+                                        title={tr("Datei im Explorer öffnen")}
                                       >
                                         <ExternalLink className="w-3.5 h-3.5" />
                                       </button>
@@ -6289,7 +6326,7 @@ export default function App() {
                                           }
                                         }}
                                         className="p-1 rounded text-rose-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
-                                        title="Datei löschen (in den Papierkorb verschieben)"
+                                        title={tr("Datei löschen (in den Papierkorb verschieben)")}
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
@@ -6308,10 +6345,10 @@ export default function App() {
                           <span className={`text-[9px] font-semibold tracking-wider uppercase ${
                             theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                           }`}>
-                            Zusätze / Grafik-Fixes ({addonFiles.length})
+                            {tr("Zusätze / Grafik-Fixes ({n})", { n: addonFiles.length })}
                           </span>
                           <p className={`text-[10px] ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
-                            Werden bei der Installation nicht berücksichtigt – bei Bedarf manuell einspielen.
+                            {tr("Werden bei der Installation nicht berücksichtigt – bei Bedarf manuell einspielen.")}
                           </p>
                           <div className="space-y-1">
                             {addonFiles.map((file, idx) => (
@@ -6325,7 +6362,7 @@ export default function App() {
                                     {file.name}
                                   </span>
                                   <span className="text-[9px] px-1.5 py-0.2 rounded border font-semibold bg-slate-700/40 text-slate-300 border-slate-600/50 shrink-0">
-                                    Zusatz
+                                    {tr("Zusatz")}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0 text-[10px] text-slate-400">
@@ -6334,7 +6371,7 @@ export default function App() {
                                     type="button"
                                     onClick={() => openPath(getFileFullPath(selectedGame.folder_path, file.relative_path))}
                                     className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
-                                    title="Datei öffnen"
+                                    title={tr("Datei öffnen")}
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
                                   </button>
@@ -6345,7 +6382,7 @@ export default function App() {
                                       if (await trashSourcePath(fullPath, file.name)) refreshData(true);
                                     }}
                                     className="p-1 rounded text-rose-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
-                                    title="Datei löschen (in den Papierkorb verschieben)"
+                                    title={tr("Datei löschen (in den Papierkorb verschieben)")}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -6362,7 +6399,7 @@ export default function App() {
                           <span className={`text-[9px] font-semibold tracking-wider uppercase ${
                             theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                           }`}>
-                            Dokumente & Anleitungen ({docFiles.length})
+                            {tr("Dokumente & Anleitungen ({n})", { n: docFiles.length })}
                           </span>
                           <div className="space-y-1">
                             {docFiles.map((file, idx) => (
@@ -6373,7 +6410,7 @@ export default function App() {
                                   openPath(fullPath);
                                 }}
                                 className="p-2 rounded bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/50 hover:border-indigo-500/50 flex items-center justify-between gap-2 cursor-pointer transition-all group"
-                                title={`Klicken, um Dokument zu öffnen: ${file.name}`}
+                                title={tr("Klicken, um Dokument zu öffnen: {name}", { name: file.name })}
                               >
                                 <div className="flex items-center gap-2 truncate">
                                   <FileText className="w-3.5 h-3.5 text-sky-400 flex-shrink-0 group-hover:text-sky-300" />
@@ -6398,7 +6435,7 @@ export default function App() {
                                       if (await trashSourcePath(fullPath, file.name)) refreshData(true);
                                     }}
                                     className="p-0.5 rounded text-rose-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
-                                    title="Datei löschen (in den Papierkorb verschieben)"
+                                    title={tr("Datei löschen (in den Papierkorb verschieben)")}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -6412,7 +6449,7 @@ export default function App() {
                       {/* Empty state */}
                       {archiveFiles.length === 0 && addonFiles.length === 0 && docFiles.length === 0 && (
                         <div className="text-center py-4 text-slate-300 text-xs">
-                          Keine lokalen Dateien im Mod-Ordner vorhanden.
+                          {tr("Keine lokalen Dateien im Mod-Ordner vorhanden.")}
                         </div>
                       )}
                     </div>
@@ -6461,7 +6498,7 @@ export default function App() {
                                   ? "text-slate-700 hover:text-blue-700 hover:bg-slate-100"
                                   : "text-slate-300 hover:text-white hover:bg-slate-800"
                               }`}
-                              title="Aktuelles Release von GitHub neu abrufen"
+                              title={tr("Aktuelles Release von GitHub neu abrufen")}
                             >
                               <RefreshCw className={`w-3.5 h-3.5 ${githubReleaseLoading ? "animate-spin text-sky-500" : ""}`} />
                             </button>
@@ -6473,7 +6510,7 @@ export default function App() {
                                   ? "text-slate-700 hover:text-blue-700 hover:bg-slate-100"
                                   : "text-slate-300 hover:text-white hover:bg-slate-800"
                               }`}
-                              title="Releases im Browser öffnen"
+                              title={tr("Releases im Browser öffnen")}
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </button>
@@ -6483,7 +6520,7 @@ export default function App() {
                         {githubReleaseLoading ? (
                           <div className="py-5 flex items-center justify-center gap-2 text-slate-300 text-xs">
                             <RefreshCw className="w-4 h-4 animate-spin text-sky-500" />
-                            <span>Prüfe aktuelles GitHub-Release...</span>
+                            <span>{tr("Prüfe aktuelles GitHub-Release...")}</span>
                           </div>
                         ) : githubReleaseError ? (
                           <div className={`p-3 rounded-lg border text-xs space-y-2 ${
@@ -6502,7 +6539,7 @@ export default function App() {
                                 theme === "light" ? "text-blue-700" : "text-sky-400"
                               }`}
                             >
-                              <span>Repository auf GitHub öffnen</span>
+                              <span>{tr("Repository auf GitHub öffnen")}</span>
                               <ExternalLink className="w-3 h-3" />
                             </button>
                           </div>
@@ -6545,7 +6582,7 @@ export default function App() {
                                   {githubRelease.published_at && (
                                     <div className="flex items-center gap-1 text-[11px] text-slate-300">
                                       <Clock className="w-3 h-3 text-slate-400" />
-                                      <span>Veröffentlicht am {formatIsoDate(githubRelease.published_at)}</span>
+                                      <span>{tr("Veröffentlicht am {date}", { date: formatIsoDate(githubRelease.published_at) })}</span>
                                     </div>
                                   )}
                                 </div>
@@ -6560,7 +6597,7 @@ export default function App() {
                                         : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
                                     }`}
                                   >
-                                    {showReleaseNotes ? "Infos ausblenden" : "Release-Notes"}
+                                    {showReleaseNotes ? tr("Infos ausblenden") : tr("Release-Notes")}
                                   </button>
                                 )}
                               </div>
@@ -6582,7 +6619,7 @@ export default function App() {
                                 <span className={`text-[9px] font-semibold tracking-wider uppercase block ${
                                   theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                                 }`}>
-                                  Verfügbare Release-Dateien ({githubRelease.assets.length})
+                                  {tr("Verfügbare Release-Dateien ({n})", { n: githubRelease.assets.length })}
                                 </span>
                                 <div className="space-y-1.5">
                                   {githubRelease.assets.map((asset, aIdx) => {
@@ -6631,7 +6668,7 @@ export default function App() {
                                                   ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                                                   : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
                                               }`}>
-                                                Lokal vorhanden
+                                                {tr("Lokal vorhanden")}
                                               </span>
                                             )}
                                           </div>
@@ -6653,7 +6690,7 @@ export default function App() {
                                             )
                                           }
                                           className="btn-white-fg px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-[11px] font-semibold flex items-center gap-1.5 shadow-sm transition-colors shrink-0 cursor-pointer"
-                                          title={`"${asset.name}" herunterladen und im lokalen Mod-Ordner ablegen`}
+                                          title={tr("\"{name}\" herunterladen und im lokalen Mod-Ordner ablegen", { name: asset.name })}
                                         >
                                           {isDownloadingThis ? (
                                             <>
@@ -6662,7 +6699,7 @@ export default function App() {
                                                 style={{ color: "#ffffff", stroke: "#ffffff" }}
                                               />
                                               <span className="text-white" style={{ color: "#ffffff" }}>
-                                                Lädt...
+                                                {tr("Lädt...")}
                                               </span>
                                             </>
                                           ) : (
@@ -6672,7 +6709,7 @@ export default function App() {
                                                 style={{ color: "#ffffff", stroke: "#ffffff" }}
                                               />
                                               <span className="text-white" style={{ color: "#ffffff" }}>
-                                                {alreadyLocal ? "Erneut laden" : "Herunterladen"}
+                                                {alreadyLocal ? tr("Erneut laden") : tr("Herunterladen")}
                                               </span>
                                             </>
                                           )}
@@ -6684,7 +6721,7 @@ export default function App() {
                               </div>
                             ) : (
                               <div className="text-center py-3 text-slate-300 text-[11px]">
-                                Dieses Release enthält keine direkt herunterladbaren Archiv-Dateien.
+                                {tr("Dieses Release enthält keine direkt herunterladbaren Archiv-Dateien.")}
                               </div>
                             )}
                           </div>
@@ -6741,7 +6778,7 @@ export default function App() {
             const d = new Date(iso);
             return isNaN(d.getTime())
               ? ""
-              : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+              : d.toLocaleDateString(uiLocale(), { day: "2-digit", month: "2-digit", year: "numeric" });
           };
           const localFolders = (info?.local_versions || []).filter((v) => v.kind === "folder");
           const localArchives = (info?.local_versions || []).filter((v) => v.kind === "archive");
@@ -6782,7 +6819,7 @@ export default function App() {
                             ? "bg-indigo-100 text-indigo-800 border-indigo-300"
                             : "bg-indigo-500/20 text-indigo-300 border-indigo-500/30"
                         }`}>
-                          Aktiv
+                          {tr("Aktiv")}
                         </span>
                       ) : local ? (
                         <span className={`text-[9px] px-1.5 py-0.2 rounded border font-semibold ${
@@ -6790,7 +6827,7 @@ export default function App() {
                             ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                             : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
                         }`}>
-                          Lokal vorhanden
+                          {tr("Lokal vorhanden")}
                         </span>
                       ) : null}
                       {channel === "stable" && release.is_prerelease && (
@@ -6817,7 +6854,7 @@ export default function App() {
                           onClick={() => setUevrExpandedNotes(notesOpen ? null : release.tag_name)}
                           className={`hover:underline ${theme === "light" ? "text-blue-700" : "text-sky-400"}`}
                         >
-                          {notesOpen ? "Notes ausblenden" : "Release-Notes"}
+                          {notesOpen ? tr("Notes ausblenden") : tr("Release-Notes")}
                         </button>
                       )}
                     </div>
@@ -6829,10 +6866,10 @@ export default function App() {
                         type="button"
                         onClick={() => activateUevrVersion(local.injector_path!, local.name)}
                         className="px-2 py-1 rounded text-[11px] font-medium flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-colors cursor-pointer"
-                        title={`"${local.name}" als aktive UEVR-Version verwenden`}
+                        title={tr("\"{name}\" als aktive UEVR-Version verwenden", { name: local.name })}
                       >
                         <CheckCircle2 className="w-3 h-3" />
-                        <span>Aktivieren</span>
+                        <span>{tr("Aktivieren")}</span>
                       </button>
                     )}
                     <button
@@ -6842,7 +6879,7 @@ export default function App() {
                       className={`btn-white-fg rounded disabled:opacity-50 text-white text-[11px] font-semibold flex items-center gap-1 shadow-sm transition-colors cursor-pointer ${
                         local ? "p-1.5 bg-slate-700 hover:bg-slate-600" : "px-2 py-1 bg-sky-600 hover:bg-sky-500"
                       }`}
-                      title={local ? "Erneut herunterladen und überschreiben" : `"${asset?.name}" herunterladen und entpacken`}
+                      title={local ? tr("Erneut herunterladen und überschreiben") : tr("\"{name}\" herunterladen und entpacken", { name: asset?.name })}
                     >
                       {isBusy ? (
                         <RefreshCw className="w-3 h-3 animate-spin text-white" style={{ color: "#ffffff", stroke: "#ffffff" }} />
@@ -6851,7 +6888,7 @@ export default function App() {
                       )}
                       {!local && (
                         <span className="text-white" style={{ color: "#ffffff" }}>
-                          {isBusy ? "Lädt..." : "Herunterladen"}
+                          {isBusy ? tr("Lädt...") : tr("Herunterladen")}
                         </span>
                       )}
                     </button>
@@ -6899,7 +6936,7 @@ export default function App() {
                     disabled={uevrReleasesLoading || !info}
                     onClick={() => info && loadUevrReleases(info, true)}
                     className={iconBtnClass}
-                    title="Releases neu abrufen"
+                    title={tr("Releases neu abrufen")}
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${uevrReleasesLoading ? "animate-spin text-sky-500" : ""}`} />
                   </button>
@@ -6907,7 +6944,7 @@ export default function App() {
                     type="button"
                     onClick={() => openPath(`https://github.com/${repo}/releases`)}
                     className={iconBtnClass}
-                    title="Releases im Browser öffnen"
+                    title={tr("Releases im Browser öffnen")}
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
@@ -6917,7 +6954,7 @@ export default function App() {
               {uevrReleasesLoading && releases.length === 0 ? (
                 <div className="py-4 flex items-center justify-center gap-2 text-slate-300 text-xs">
                   <RefreshCw className="w-4 h-4 animate-spin text-sky-500" />
-                  <span>Lade Releases...</span>
+                  <span>{tr("Lade Releases...")}</span>
                 </div>
               ) : error ? (
                 <div className="flex items-start gap-2 text-[11px] text-slate-300">
@@ -6925,7 +6962,7 @@ export default function App() {
                   <span>{error}</span>
                 </div>
               ) : releases.length === 0 ? (
-                <div className="text-center py-3 text-slate-300 text-[11px]">Keine Releases gefunden.</div>
+                <div className="text-center py-3 text-slate-300 text-[11px]">{tr("Keine Releases gefunden.")}</div>
               ) : (
                 <div className="space-y-1.5">{releases.map((r) => renderRelease(r, channel))}</div>
               )}
@@ -6948,7 +6985,7 @@ export default function App() {
                           : "bg-slate-800 text-slate-300 border-slate-700"
                       }`}
                     >
-                      {info?.injector_running ? "Läuft" : "Bereit"}
+                      {info?.injector_running ? tr("Läuft") : tr("Bereit")}
                     </span>
                   </h2>
                   <div className="flex items-center gap-1.5 mt-1 min-w-0">
@@ -6958,7 +6995,7 @@ export default function App() {
                     >
                       {info?.active_version_name
                         ? `Version: ${info.active_version_name}${info.active_revision ? ` (${info.active_revision.slice(0, 7)})` : ""}`
-                        : "Keine UEVR-Version gefunden"}
+                        : tr("Keine UEVR-Version gefunden")}
                     </span>
                     <button
                       type="button"
@@ -6968,7 +7005,7 @@ export default function App() {
                           ? "bg-white hover:bg-slate-100 text-indigo-600 border-slate-300 shadow-2xs"
                           : "bg-slate-800 hover:bg-slate-700 text-indigo-400 border-slate-700/60"
                       }`}
-                      title="UEVRInjector.exe manuell auswählen..."
+                      title={tr("UEVRInjector.exe manuell auswählen...")}
                     >
                       <FolderOpen className="w-3 h-3" />
                     </button>
@@ -6978,7 +7015,7 @@ export default function App() {
                   <button
                     onClick={() => loadUevrManagerInfo()}
                     className="p-1 text-slate-400 hover:text-slate-200 rounded hover:bg-slate-800 transition-colors"
-                    title="Lokale Versionen neu einlesen"
+                    title={tr("Lokale Versionen neu einlesen")}
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                   </button>
@@ -7002,7 +7039,7 @@ export default function App() {
                   className="w-full flex items-center justify-center gap-2 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs shadow-sm shadow-amber-500/20 transition-all cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>UEVR starten</span>
+                  <span>{tr("UEVR starten")}</span>
                 </button>
 
                 <button
@@ -7015,7 +7052,7 @@ export default function App() {
                   title={info?.roaming_dir || ""}
                 >
                   <FolderOpen className={`w-3.5 h-3.5 ${theme === "light" ? "text-amber-600" : "text-amber-400"}`} />
-                  <span>UEVR Profiles Ordner öffnen</span>
+                  <span>{tr("UEVR Profiles Ordner öffnen")}</span>
                 </button>
 
                 {/* GitHub Zeile */}
@@ -7042,14 +7079,14 @@ export default function App() {
                       />
                       <button
                         onClick={saveUevrRepo}
-                        title="GitHub Repository speichern (leer = praydog/UEVR)"
+                        title={tr("GitHub Repository speichern (leer = praydog/UEVR)")}
                         className="p-1 rounded bg-blue-600 hover:bg-blue-500 text-white transition-colors shrink-0"
                       >
                         <Save className="w-3 h-3" />
                       </button>
                       <button
                         onClick={() => setUevrEditingRepo(false)}
-                        title="Abbrechen"
+                        title={tr("Abbrechen")}
                         className="p-1 rounded text-slate-400 hover:text-white transition-colors shrink-0"
                       >
                         <X className="w-3 h-3" />
@@ -7073,7 +7110,7 @@ export default function App() {
                           setUevrRepoInput(info?.github_repo || "");
                           setUevrEditingRepo(true);
                         }}
-                        title="GitHub Link bearbeiten"
+                        title={tr("GitHub Link bearbeiten")}
                         className={`p-1 rounded transition-colors shrink-0 ml-1 ${
                           theme === "light"
                             ? "text-slate-700 hover:text-blue-700 hover:bg-slate-200"
@@ -7091,7 +7128,7 @@ export default function App() {
                   className={`flex items-center gap-2 px-1 pt-0.5 text-[11px] cursor-pointer select-none ${
                     theme === "light" ? "text-slate-800" : "text-slate-200"
                   }`}
-                  title="UEVRInjector.exe mit Administratorrechten starten (gilt auch für den Auto-Inject beim Spielstart)"
+                  title={tr("UEVRInjector.exe mit Administratorrechten starten (gilt auch für den Auto-Inject beim Spielstart)")}
                 >
                   <input
                     type="checkbox"
@@ -7102,12 +7139,12 @@ export default function App() {
                       try {
                         await saveUevrSettings({ runAsAdmin: v });
                       } catch (err) {
-                        alert("Fehler beim Speichern: " + err);
+                        alert(tr("Fehler beim Speichern: ") + err);
                       }
                     }}
                     className="rounded accent-purple-600 w-3.5 h-3.5 shrink-0 cursor-pointer"
                   />
-                  <span>Als Admin ausführen</span>
+                  <span>{tr("Als Admin ausführen")}</span>
                 </label>
               </div>
 
@@ -7125,7 +7162,7 @@ export default function App() {
                   }}
                   className={tabClass(uevrTab === "notes")}
                 >
-                  Notizen
+                  {tr("Notizen")}
                 </button>
                 <button onClick={() => setUevrTab("source")} className={tabClass(uevrTab === "source")}>
                   Source
@@ -7145,7 +7182,7 @@ export default function App() {
                   uevrReadmeLoading ? (
                     <div className="flex items-center justify-center py-6 text-slate-300 gap-2">
                       <RefreshCw className="w-4 h-4 animate-spin text-violet-400" />
-                      <span>Lade Readme...</span>
+                      <span>{tr("Lade Readme...")}</span>
                     </div>
                   ) : uevrReadme ? (
                     <div className="prose prose-invert prose-xs max-w-none text-slate-300 leading-relaxed space-y-2">
@@ -7154,7 +7191,7 @@ export default function App() {
                   ) : (
                     <div className="py-6 text-center text-slate-300 flex flex-col items-center gap-1.5">
                       <FileText className="w-6 h-6 text-slate-400" />
-                      <p>Readme konnte nicht geladen werden.</p>
+                      <p>{tr("Readme konnte nicht geladen werden.")}</p>
                     </div>
                   )
                 )}
@@ -7165,12 +7202,12 @@ export default function App() {
                       <span className={`text-[10px] font-semibold tracking-wider uppercase block mb-1 ${
                         theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                       }`}>
-                        Meine UEVR-Notizen
+                        {tr("Meine UEVR-Notizen")}
                       </span>
                       <textarea
                         value={uevrNotesText}
                         onChange={(e) => setUevrNotesText(e.target.value)}
-                        placeholder="z.B. welche Nightly mit welchem Spiel funktioniert, Tastenkürzel, Tipps..."
+                        placeholder={tr("z.B. welche Nightly mit welchem Spiel funktioniert, Tastenkürzel, Tipps...")}
                         className="w-full h-64 bg-slate-950 border border-slate-700/60 rounded p-2.5 text-[11px] font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 leading-relaxed resize-y"
                       />
                     </div>
@@ -7178,15 +7215,15 @@ export default function App() {
                       onClick={async () => {
                         try {
                           await saveUevrSettings({ notes: uevrNotesText });
-                          showNotification("UEVR-Notizen gespeichert!");
+                          showNotification(tr("UEVR-Notizen gespeichert!"));
                         } catch (err) {
-                          alert("Fehler beim Speichern: " + err);
+                          alert(tr("Fehler beim Speichern: ") + err);
                         }
                       }}
                       className="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold flex items-center justify-center gap-1.5 text-xs shadow-sm"
                     >
                       <Save className="w-3.5 h-3.5" />
-                      <span>Notizen speichern</span>
+                      <span>{tr("Notizen speichern")}</span>
                     </button>
                   </div>
                 )}
@@ -7198,7 +7235,7 @@ export default function App() {
                       <div className={headerClass}>
                         <div className="flex items-center gap-1.5 min-w-0">
                           <HardDrive className={`w-3.5 h-3.5 ${theme === "light" ? "text-indigo-600" : "text-indigo-400"}`} />
-                          <span className={headerTitleClass}>Lokal</span>
+                          <span className={headerTitleClass}>{tr("Lokal")}</span>
                           <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
                             theme === "light" ? "bg-slate-200 text-slate-700 font-medium" : "bg-slate-800 text-slate-300"
                           }`}>
@@ -7209,7 +7246,7 @@ export default function App() {
                           type="button"
                           onClick={() => info && openPath(info.versions_dir)}
                           className={iconBtnClass}
-                          title={`Versionsordner öffnen: ${info?.versions_dir || ""}`}
+                          title={tr("Versionsordner öffnen: {path}", { path: info?.versions_dir || "" })}
                         >
                           <FolderOpen className={`w-3.5 h-3.5 ${theme === "light" ? "text-indigo-600" : "text-indigo-400"}`} />
                         </button>
@@ -7220,7 +7257,7 @@ export default function App() {
                           <span className={`text-[9px] font-semibold tracking-wider uppercase ${
                             theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                           }`}>
-                            Installierte Versionen ({localFolders.length})
+                            {tr("Installierte Versionen ({n})", { n: localFolders.length })}
                           </span>
                           {localFolders.map((v) => {
                             const startable = Boolean(v.injector_path);
@@ -7235,7 +7272,7 @@ export default function App() {
                                     ? "bg-slate-900/60 hover:bg-slate-800/60 border-slate-700/60 hover:border-slate-600 cursor-pointer"
                                     : "bg-slate-900/40 border-slate-800 opacity-70"
                                 }`}
-                                title={startable ? (v.is_active ? "Aktive Version" : "Klicken, um diese Version zu aktivieren") : "Keine UEVRInjector.exe in diesem Ordner"}
+                                title={startable ? (v.is_active ? tr("Aktive Version") : tr("Klicken, um diese Version zu aktivieren")) : tr("Keine UEVRInjector.exe in diesem Ordner")}
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-start gap-2.5 min-w-0">
@@ -7255,12 +7292,12 @@ export default function App() {
                                               ? "bg-indigo-100 text-indigo-800 border-indigo-300"
                                               : "bg-indigo-500/20 text-indigo-300 border-indigo-500/30"
                                           }`}>
-                                            Aktiv
+                                            {tr("Aktiv")}
                                           </span>
                                         )}
                                         {!startable && (
                                           <span className="text-[9px] px-1.5 py-0.2 rounded border font-semibold bg-rose-500/15 text-rose-300 border-rose-500/30">
-                                            Kein Injector
+                                            {tr("Kein Injector")}
                                           </span>
                                         )}
                                       </div>
@@ -7291,7 +7328,7 @@ export default function App() {
                                         className="px-2 py-1 rounded text-[11px] font-medium flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
                                       >
                                         <CheckCircle2 className="w-3 h-3" />
-                                        <span>Aktivieren</span>
+                                        <span>{tr("Aktivieren")}</span>
                                       </button>
                                     )}
                                     <button
@@ -7301,7 +7338,7 @@ export default function App() {
                                         openPath(v.path);
                                       }}
                                       className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
-                                      title="Ordner im Explorer öffnen"
+                                      title={tr("Ordner im Explorer öffnen")}
                                     >
                                       <ExternalLink className="w-3.5 h-3.5" />
                                     </button>
@@ -7313,7 +7350,7 @@ export default function App() {
                                           if (await trashSourcePath(v.path, v.name)) loadUevrManagerInfo();
                                         }}
                                         className="p-1 rounded text-rose-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
-                                        title="Version löschen (in den Papierkorb verschieben)"
+                                        title={tr("Version löschen (in den Papierkorb verschieben)")}
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
@@ -7331,7 +7368,7 @@ export default function App() {
                           <span className={`text-[9px] font-semibold tracking-wider uppercase ${
                             theme === "light" ? "text-slate-700 font-bold" : "text-slate-300"
                           }`}>
-                            Archive ({localArchives.length})
+                            {tr("Archive ({n})", { n: localArchives.length })}
                           </span>
                           {localArchives.map((v) => (
                             <div
@@ -7354,20 +7391,20 @@ export default function App() {
                                   disabled={Boolean(uevrBusyKey)}
                                   onClick={() => extractUevrArchive(v)}
                                   className="px-2 py-1 rounded text-[11px] font-medium flex items-center gap-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 border border-slate-700 transition-colors"
-                                  title="Archiv in einen eigenen Versionsordner entpacken"
+                                  title={tr("Archiv in einen eigenen Versionsordner entpacken")}
                                 >
                                   {uevrBusyKey === v.path ? (
                                     <RefreshCw className="w-3 h-3 animate-spin" />
                                   ) : (
                                     <Package className="w-3 h-3" />
                                   )}
-                                  <span>Entpacken</span>
+                                  <span>{tr("Entpacken")}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => openPath(v.path)}
                                   className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
-                                  title="Datei öffnen"
+                                  title={tr("Datei öffnen")}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
                                 </button>
@@ -7377,7 +7414,7 @@ export default function App() {
                                     if (await trashSourcePath(v.path, v.name)) loadUevrManagerInfo();
                                   }}
                                   className="p-1 rounded text-rose-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
-                                  title="Archiv löschen (in den Papierkorb verschieben)"
+                                  title={tr("Archiv löschen (in den Papierkorb verschieben)")}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -7389,7 +7426,7 @@ export default function App() {
 
                       {localFolders.length === 0 && localArchives.length === 0 && (
                         <div className="text-center py-4 text-slate-300 text-xs">
-                          Keine UEVR-Versionen im Ordner "1_UEVR\UEVR versions" gefunden.
+                          {tr("Keine UEVR-Versionen im Ordner \"1_UEVR\\UEVR versions\" gefunden.")}
                         </div>
                       )}
                     </div>
@@ -7418,10 +7455,10 @@ export default function App() {
                 <Trash2 className="w-5 h-5 shrink-0" />
                 <div>
                   <h3 className={`font-bold text-sm ${theme === "light" ? "text-slate-900" : "text-slate-100"}`}>
-                    Mehrfachauswahl: {multiSelectedGames.length} Einträge verwalten
+                    {tr("Mehrfachauswahl: {n} Einträge verwalten", { n: multiSelectedGames.length })}
                   </h3>
                   <div className={`text-[11px] ${theme === "light" ? "text-slate-500" : "text-slate-400"}`}>
-                    Dateien und Ordner der ausgewählten Spiele individuell an- oder abwählen
+                    {tr("Dateien und Ordner der ausgewählten Spiele individuell an- oder abwählen")}
                   </div>
                 </div>
               </div>
@@ -7434,7 +7471,7 @@ export default function App() {
             </div>
 
             <p className={`text-xs leading-relaxed ${theme === "light" ? "text-slate-600" : "text-slate-300"}`}>
-              Hake für jedes Spiel an, was gelöscht werden soll – nur Angehaktes wird gelöscht. Die Hinweise an den Ordnern zeigen, ob der Eintrag dadurch entfernt wird oder erhalten bleibt (er verschwindet, wenn die Source-Dateien vollständig gelöscht werden). Alternativ kannst du alle markierten Einträge nur verstecken, ohne Dateien zu löschen.
+              {tr("Hake für jedes Spiel an, was gelöscht werden soll – nur Angehaktes wird gelöscht. Die Hinweise an den Ordnern zeigen, ob der Eintrag dadurch entfernt wird oder erhalten bleibt (er verschwindet, wenn die Source-Dateien vollständig gelöscht werden). Alternativ kannst du alle markierten Einträge nur verstecken, ohne Dateien zu löschen.")}
             </p>
 
             {/* Global Actions & Stats Bar */}
@@ -7448,20 +7485,20 @@ export default function App() {
                   className="text-sky-500 hover:text-sky-400 font-medium underline"
                 >
                   {bulkStats.totalSelectedFiles === bulkStats.totalFiles && bulkStats.totalFiles > 0
-                    ? `Alle Dateien aller ${multiSelectedGames.length} Spiele abwählen`
-                    : `Alle Dateien aller ${multiSelectedGames.length} Spiele auswählen`}
+                    ? tr("Alle Dateien aller {n} Spiele abwählen", { n: multiSelectedGames.length })
+                    : tr("Alle Dateien aller {n} Spiele auswählen", { n: multiSelectedGames.length })}
                 </button>
               </div>
               <div className={`text-[11px] font-mono ${theme === "light" ? "text-slate-500" : "text-slate-400"}`}>
-                <span className={`font-semibold ${theme === "light" ? "text-slate-900" : "text-white"}`}>{bulkStats.totalSelectedFiles}</span> von{" "}
-                <span className={`font-semibold ${theme === "light" ? "text-slate-900" : "text-white"}`}>{bulkStats.totalFiles}</span> Datei(en) markiert
+                <span className={`font-semibold ${theme === "light" ? "text-slate-900" : "text-white"}`}>{bulkStats.totalSelectedFiles}</span>{" "}{tr("von")}{" "}
+                <span className={`font-semibold ${theme === "light" ? "text-slate-900" : "text-white"}`}>{bulkStats.totalFiles}</span>{" "}{tr("Datei(en) markiert")}
               </div>
             </div>
 
             {bulkLoading ? (
               <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400 flex-1">
                 <RefreshCw className="w-6 h-6 animate-spin text-rose-400" />
-                <span className="text-xs">Lese Ordner und Dateien für {multiSelectedGames.length} Spiele ein...</span>
+                <span className="text-xs">{tr("Lese Ordner und Dateien für {n} Spiele ein...", { n: multiSelectedGames.length })}</span>
               </div>
             ) : (
               <div className="space-y-4 overflow-y-auto pr-1 flex-1 min-h-0 text-xs">
@@ -7494,7 +7531,7 @@ export default function App() {
                             checked={isGameAllSelected}
                             onChange={(e) => toggleGameAllFiles(game.id, e.target.checked)}
                             className="rounded accent-purple-600 w-3.5 h-3.5 shrink-0 cursor-pointer"
-                            title="Alle Dateien dieses Spiels an- oder abwählen"
+                            title={tr("Alle Dateien dieses Spiels an- oder abwählen")}
                           />
                           <span className={`font-bold text-sm truncate ${
                             theme === "light" ? "text-slate-900" : "text-white"
@@ -7511,7 +7548,7 @@ export default function App() {
                         <div className={`text-[11px] font-mono shrink-0 ${
                           theme === "light" ? "text-slate-500" : "text-slate-400"
                         }`}>
-                          {totalSelectedForGame} von {totalFilesForGame} Dateien
+                          {tr("{sel} von {total} Dateien", { sel: totalSelectedForGame, total: totalFilesForGame })}
                         </div>
                       </div>
 
@@ -7524,11 +7561,11 @@ export default function App() {
                             theme === "light" ? "text-slate-900" : "text-slate-200"
                           }`}>
                             <Folder className="w-3.5 h-3.5 text-amber-500" />
-                            <span>Mod-Ordner (Source):</span>
+                            <span>{tr("Mod-Ordner (Source):")}</span>
                             <span className={`font-normal ${
                               theme === "light" ? "text-slate-500" : "text-slate-400"
                             }`}>
-                              ({selectedSource.size} von {sourceFiles.length} ausgewählt)
+                              {tr("({sel} von {total} ausgewählt)", { sel: selectedSource.size, total: sourceFiles.length })}
                             </span>
                           </div>
                           <button
@@ -7538,7 +7575,7 @@ export default function App() {
                             }
                             className="text-[10px] text-sky-500 hover:text-sky-400 font-medium underline"
                           >
-                            {selectedSource.size === sourceFiles.length ? "Alle abwählen" : "Alle auswählen"}
+                            {selectedSource.size === sourceFiles.length ? tr("Alle abwählen") : tr("Alle auswählen")}
                           </button>
                         </div>
 
@@ -7563,11 +7600,11 @@ export default function App() {
                           }`}>
                             {(() => {
                               const sm = computeDeleteSummary(game, preview ?? null, selectedSource, selectedAppdata, item?.installSelected ?? true);
-                              if (sm.srcAll === 0) return "keine Source-Dateien";
-                              if (sm.entryRemoved) return "Source wird gelöscht → Eintrag wird entfernt";
+                              if (sm.srcAll === 0) return tr("keine Source-Dateien");
+                              if (sm.entryRemoved) return tr("Source wird gelöscht → Eintrag wird entfernt");
                               return sm.srcSel > 0
-                                ? "Source teilweise gelöscht → Eintrag bleibt erhalten"
-                                : "Source bleibt → Eintrag bleibt erhalten";
+                                ? tr("Source teilweise gelöscht → Eintrag bleibt erhalten")
+                                : tr("Source bleibt → Eintrag bleibt erhalten");
                             })()}
                           </span>
                         </label>
@@ -7613,7 +7650,7 @@ export default function App() {
                             })
                           ) : (
                             <div className="p-3 text-slate-500 italic text-center">
-                              Keine Dateien im Mod-Ordner vorhanden
+                              {tr("Keine Dateien im Mod-Ordner vorhanden")}
                             </div>
                           )}
                         </div>
@@ -7629,11 +7666,11 @@ export default function App() {
                               theme === "light" ? "text-slate-900" : "text-purple-200"
                             }`}>
                               <Folder className="w-3.5 h-3.5 text-purple-500" />
-                              <span>AppData-Profil (UnrealVRMod):</span>
+                              <span>{tr("AppData-Profil (UnrealVRMod):")}</span>
                               <span className={`font-normal ${
                                 theme === "light" ? "text-slate-500" : "text-purple-300"
                               }`}>
-                                ({selectedAppdata.size} von {appdataFiles.length} ausgewählt)
+                                {tr("({sel} von {total} ausgewählt)", { sel: selectedAppdata.size, total: appdataFiles.length })}
                               </span>
                             </div>
                             <button
@@ -7643,7 +7680,7 @@ export default function App() {
                               }
                               className="text-[10px] text-sky-500 hover:text-sky-400 font-medium underline"
                             >
-                              {selectedAppdata.size === appdataFiles.length ? "Alle abwählen" : "Alle auswählen"}
+                              {selectedAppdata.size === appdataFiles.length ? tr("Alle abwählen") : tr("Alle auswählen")}
                             </button>
                           </div>
 
@@ -7668,8 +7705,8 @@ export default function App() {
                             }`}>
                               {(() => {
                                 const sm = computeDeleteSummary(game, preview ?? null, selectedSource, selectedAppdata, item?.installSelected ?? true);
-                                if (!sm.profileSelected) return "Profil bleibt erhalten";
-                                return (sm.profileFull ? "Profilordner wird gelöscht" : "Profil teilweise gelöscht") + (sm.entryRemoved ? "" : " → Eintrag bleibt erhalten");
+                                if (!sm.profileSelected) return tr("Profil bleibt erhalten");
+                                return (sm.profileFull ? tr("Profilordner wird gelöscht") : tr("Profil teilweise gelöscht")) + (sm.entryRemoved ? "" : tr(" → Eintrag bleibt erhalten"));
                               })()}
                             </span>
                           </label>
@@ -7715,7 +7752,7 @@ export default function App() {
                               })
                             ) : (
                               <div className="p-3 text-slate-500 italic text-center">
-                                Keine Dateien im AppData-Profil vorhanden
+                                {tr("Keine Dateien im AppData-Profil vorhanden")}
                               </div>
                             )}
                           </div>
@@ -7734,7 +7771,7 @@ export default function App() {
                               theme === "light" ? "text-slate-900" : "text-orange-200"
                             }`}>
                               <PackageMinus className="w-3.5 h-3.5 text-orange-500" />
-                              <span>Installierte Mod-Dateien im Spielordner:</span>
+                              <span>{tr("Installierte Mod-Dateien im Spielordner:")}</span>
                             </div>
                             <label className={`flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded border cursor-pointer select-none transition-colors ${
                               theme === "light"
@@ -7753,8 +7790,8 @@ export default function App() {
                                 theme === "light" ? "text-orange-900" : "text-orange-300/90"
                               }`}>
                                 {(item?.installSelected ?? true)
-                                  ? "Mod wird aus dem Spiel entfernt (Trash)" + (sm.entryRemoved ? "" : " → Eintrag bleibt erhalten")
-                                  : "Installation bleibt erhalten"}
+                                  ? tr("Mod wird aus dem Spiel entfernt (Trash)") + (sm.entryRemoved ? "" : tr(" → Eintrag bleibt erhalten"))
+                                  : tr("Installation bleibt erhalten")}
                               </span>
                             </label>
                           </div>
@@ -7772,10 +7809,10 @@ export default function App() {
             }`}>
               <div className={`text-[11px] flex justify-between items-center ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
                 <span>
-                  Ausgewählte Spiele: <strong className={theme === "light" ? "text-slate-900" : "text-white"}>{multiSelectedGames.length}</strong>
+                  {tr("Ausgewählte Spiele:")} <strong className={theme === "light" ? "text-slate-900" : "text-white"}>{multiSelectedGames.length}</strong>
                 </span>
                 <span>
-                  Dateien in Auswahl: <strong className={theme === "light" ? "text-slate-900" : "text-white"}>{bulkStats.totalSelectedFiles}</strong> ({bulkStats.gamesWithSelections} Spiel(e))
+                  {tr("Dateien in Auswahl:")} <strong className={theme === "light" ? "text-slate-900" : "text-white"}>{bulkStats.totalSelectedFiles}</strong> {tr("({n} Spiel(e))", { n: bulkStats.gamesWithSelections })}
                 </span>
               </div>
 
@@ -7791,14 +7828,14 @@ export default function App() {
                         ? "bg-emerald-100 hover:bg-emerald-200 text-black border-emerald-300 font-semibold shadow-xs"
                         : "bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-500/40 hover:border-emerald-500/70"
                     }`}
-                    title="Alle ausgewählten Einträge wieder in der Liste einblenden."
+                    title={tr("Alle ausgewählten Einträge wieder in der Liste einblenden.")}
                   >
                     <div className="flex items-center justify-center gap-1.5 font-semibold text-xs text-center whitespace-normal break-words leading-tight">
                       <Eye className={`w-3.5 h-3.5 shrink-0 ${theme === "light" ? "text-emerald-800" : "text-emerald-400"}`} />
-                      <span>Einträge einblenden</span>
+                      <span>{tr("Einträge einblenden")}</span>
                     </div>
                     <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-700" : "text-slate-400"}`}>
-                      wieder anzeigen
+                      {tr("wieder anzeigen")}
                     </span>
                   </button>
                 ) : (
@@ -7811,14 +7848,14 @@ export default function App() {
                         ? "bg-amber-100 hover:bg-amber-200 text-black border-amber-300 font-semibold shadow-xs"
                         : "bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/40 hover:border-amber-500/70"
                     }`}
-                    title="Alle ausgewählten Einträge aus der Liste ausblenden. Es werden keine Dateien gelöscht."
+                    title={tr("Alle ausgewählten Einträge aus der Liste ausblenden. Es werden keine Dateien gelöscht.")}
                   >
                     <div className="flex items-center justify-center gap-1.5 font-semibold text-xs text-center whitespace-normal break-words leading-tight">
                       <EyeOff className={`w-3.5 h-3.5 shrink-0 ${theme === "light" ? "text-amber-800" : "text-amber-400"}`} />
-                      <span>Einträge verstecken</span>
+                      <span>{tr("Einträge verstecken")}</span>
                     </div>
                     <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-700" : "text-slate-400"}`}>
-                      nichts entfernen
+                      {tr("nichts entfernen")}
                     </span>
                   </button>
                 )}
@@ -7833,11 +7870,11 @@ export default function App() {
                       ? "bg-rose-100 hover:bg-rose-200 text-black border-rose-300 font-bold shadow-xs"
                       : "bg-rose-950/70 hover:bg-rose-900/90 text-rose-200 border-rose-500/50 hover:border-rose-400 font-semibold"
                   }`}
-                  title="Löscht alles, was angehakt ist. Die Hinweise an den Ordnern zeigen, ob der Eintrag entfernt wird oder erhalten bleibt."
+                  title={tr("Löscht alles, was angehakt ist. Die Hinweise an den Ordnern zeigen, ob der Eintrag entfernt wird oder erhalten bleibt.")}
                 >
                   <div className="flex items-center justify-center gap-1.5 font-bold text-xs text-center whitespace-normal break-words leading-tight">
                     <Trash2 className={`w-3.5 h-3.5 shrink-0 ${theme === "light" ? "text-rose-700" : "text-rose-400"}`} />
-                    <span>{bulkDeleting ? "Lösche..." : `Dateien löschen (${bulkStats.totalSelectedFiles})`}</span>
+                    <span>{bulkDeleting ? tr("Lösche...") : tr("Dateien löschen ({n})", { n: bulkStats.totalSelectedFiles })}</span>
                   </div>
                   <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-700" : "text-slate-400"}`}>
                     {"\u00A0"}
@@ -7853,11 +7890,11 @@ export default function App() {
                       ? "bg-slate-100 hover:bg-slate-200 text-black border-slate-300 font-medium shadow-xs"
                       : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
                   }`}
-                  title="Schließt diesen Dialog ohne Änderungen."
+                  title={tr("Schließt diesen Dialog ohne Änderungen.")}
                 >
                   <div className="flex items-center justify-center gap-1.5 font-medium text-xs text-center whitespace-normal break-words leading-tight">
                     <X className="w-3.5 h-3.5 shrink-0" />
-                    <span>Abbrechen</span>
+                    <span>{tr("Abbrechen")}</span>
                   </div>
                   <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
                     {"\u00A0"}
@@ -7882,10 +7919,10 @@ export default function App() {
                 <Trash2 className="w-5 h-5 shrink-0" />
                 <div>
                   <h3 className={`font-bold text-sm ${theme === "light" ? "text-slate-900" : "text-slate-100"}`}>
-                    Dateien löschen
+                    {tr("Dateien löschen")}
                   </h3>
                   <div className={`text-[11px] ${theme === "light" ? "text-slate-500" : "text-slate-400"}`}>
-                    Spiel: <strong className={theme === "light" ? "text-slate-900" : "text-white"}>{deleteModTarget.name}</strong> ({deleteModTarget.category})
+                    {tr("Spiel:")} <strong className={theme === "light" ? "text-slate-900" : "text-white"}>{deleteModTarget.name}</strong> ({deleteModTarget.category})
                   </div>
                 </div>
               </div>
@@ -7901,13 +7938,13 @@ export default function App() {
             </div>
 
             <p className={`text-xs leading-relaxed ${theme === "light" ? "text-slate-600" : "text-slate-300"}`}>
-              Hake an, was gelöscht werden soll – nur Angehaktes wird gelöscht. Die Hinweise an den Ordnern zeigen, ob dadurch der Eintrag entfernt wird oder erhalten bleibt (der Eintrag verschwindet, wenn die Source-Dateien vollständig gelöscht werden). Alternativ kannst du den Eintrag nur verstecken, ohne Dateien zu löschen.
+              {tr("Hake an, was gelöscht werden soll – nur Angehaktes wird gelöscht. Die Hinweise an den Ordnern zeigen, ob dadurch der Eintrag entfernt wird oder erhalten bleibt (der Eintrag verschwindet, wenn die Source-Dateien vollständig gelöscht werden). Alternativ kannst du den Eintrag nur verstecken, ohne Dateien zu löschen.")}
             </p>
 
             {deleteLoading ? (
               <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
                 <RefreshCw className="w-6 h-6 animate-spin text-rose-400" />
-                <span className="text-xs">Lese Ordner und Dateien ein...</span>
+                <span className="text-xs">{tr("Lese Ordner und Dateien ein...")}</span>
               </div>
             ) : deletePreview ? (
               <div className="space-y-4 overflow-y-auto pr-1 flex-1 min-h-0 text-xs">
@@ -7920,11 +7957,11 @@ export default function App() {
                       theme === "light" ? "text-slate-900" : "text-slate-200"
                     }`}>
                       <Folder className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Mod-Ordner (Source):</span>
+                      <span>{tr("Mod-Ordner (Source):")}</span>
                       <span className={`font-normal ${
                         theme === "light" ? "text-slate-500" : "text-slate-400"
                       }`}>
-                        ({selectedSourceFiles.size} von {deletePreview.source_files.length} ausgewählt)
+                        {tr("({sel} von {total} ausgewählt)", { sel: selectedSourceFiles.size, total: deletePreview.source_files.length })}
                       </span>
                     </div>
                     <button
@@ -7938,7 +7975,7 @@ export default function App() {
                       }}
                       className="text-[10px] text-sky-500 hover:text-sky-400 font-medium underline"
                     >
-                      {selectedSourceFiles.size === deletePreview.source_files.length ? "Alle abwählen" : "Alle auswählen"}
+                      {selectedSourceFiles.size === deletePreview.source_files.length ? tr("Alle abwählen") : tr("Alle auswählen")}
                     </button>
                   </div>
                   <label className={`flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded border cursor-pointer select-none transition-colors ${
@@ -7965,11 +8002,11 @@ export default function App() {
                     }`}>
                       {(() => {
                         const sm = deleteSummaryNow();
-                        if (!sm || sm.srcAll === 0) return "keine Source-Dateien";
-                        if (sm.entryRemoved) return "Source wird gelöscht → Eintrag wird entfernt";
+                        if (!sm || sm.srcAll === 0) return tr("keine Source-Dateien");
+                        if (sm.entryRemoved) return tr("Source wird gelöscht → Eintrag wird entfernt");
                         return sm.srcSel > 0
-                          ? "Source teilweise gelöscht → Eintrag bleibt erhalten"
-                          : "Source bleibt → Eintrag bleibt erhalten";
+                          ? tr("Source teilweise gelöscht → Eintrag bleibt erhalten")
+                          : tr("Source bleibt → Eintrag bleibt erhalten");
                       })()}
                     </span>
                   </label>
@@ -8020,7 +8057,7 @@ export default function App() {
                         );
                       })
                     ) : (
-                      <div className="p-3 text-slate-500 italic text-center">Keine Dateien im Mod-Ordner vorhanden</div>
+                      <div className="p-3 text-slate-500 italic text-center">{tr("Keine Dateien im Mod-Ordner vorhanden")}</div>
                     )}
                   </div>
                 </div>
@@ -8035,11 +8072,11 @@ export default function App() {
                         theme === "light" ? "text-slate-900" : "text-purple-200"
                       }`}>
                         <Folder className="w-3.5 h-3.5 text-purple-500" />
-                        <span>AppData-Profil (UnrealVRMod):</span>
+                        <span>{tr("AppData-Profil (UnrealVRMod):")}</span>
                         <span className={`font-normal ${
                           theme === "light" ? "text-slate-500" : "text-purple-300"
                         }`}>
-                          ({selectedAppdataFiles.size} von {deletePreview.appdata_files.length} ausgewählt)
+                          {tr("({sel} von {total} ausgewählt)", { sel: selectedAppdataFiles.size, total: deletePreview.appdata_files.length })}
                         </span>
                       </div>
                       <button
@@ -8053,7 +8090,7 @@ export default function App() {
                         }}
                         className="text-[10px] text-sky-500 hover:text-sky-400 font-medium underline"
                       >
-                        {selectedAppdataFiles.size === deletePreview.appdata_files.length ? "Alle abwählen" : "Alle auswählen"}
+                        {selectedAppdataFiles.size === deletePreview.appdata_files.length ? tr("Alle abwählen") : tr("Alle auswählen")}
                       </button>
                     </div>
                     <label className={`flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded border cursor-pointer select-none transition-colors ${
@@ -8080,8 +8117,8 @@ export default function App() {
                       }`}>
                         {(() => {
                           const sm = deleteSummaryNow();
-                          if (!sm || !sm.profileSelected) return "Profil bleibt erhalten";
-                          return (sm.profileFull ? "Profilordner wird gelöscht" : "Profil teilweise gelöscht") + (sm.entryRemoved ? "" : " → Eintrag bleibt erhalten");
+                          if (!sm || !sm.profileSelected) return tr("Profil bleibt erhalten");
+                          return (sm.profileFull ? tr("Profilordner wird gelöscht") : tr("Profil teilweise gelöscht")) + (sm.entryRemoved ? "" : tr(" → Eintrag bleibt erhalten"));
                         })()}
                       </span>
                     </label>
@@ -8132,7 +8169,7 @@ export default function App() {
                           );
                         })
                       ) : (
-                        <div className="p-3 text-slate-500 italic text-center">Keine Dateien im AppData-Profil vorhanden</div>
+                        <div className="p-3 text-slate-500 italic text-center">{tr("Keine Dateien im AppData-Profil vorhanden")}</div>
                       )}
                     </div>
                   </div>
@@ -8150,7 +8187,7 @@ export default function App() {
                         theme === "light" ? "text-slate-900" : "text-orange-200"
                       }`}>
                         <PackageMinus className="w-3.5 h-3.5 text-orange-500" />
-                        <span>Installierte Mod-Dateien im Spielordner:</span>
+                        <span>{tr("Installierte Mod-Dateien im Spielordner:")}</span>
                       </div>
                       <label className={`flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded border cursor-pointer select-none transition-colors ${
                         theme === "light"
@@ -8169,8 +8206,8 @@ export default function App() {
                           theme === "light" ? "text-orange-900" : "text-orange-300/90"
                         }`}>
                           {deleteInstallSelected
-                            ? "Mod wird aus dem Spiel entfernt (Trash)" + (sm.entryRemoved ? "" : " → Eintrag bleibt erhalten")
-                            : "Installation bleibt erhalten"}
+                            ? tr("Mod wird aus dem Spiel entfernt (Trash)") + (sm.entryRemoved ? "" : tr(" → Eintrag bleibt erhalten"))
+                            : tr("Installation bleibt erhalten")}
                         </span>
                       </label>
                     </div>
@@ -8190,7 +8227,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       updateGameMeta(deleteModTarget.id, { hidden: false });
-                      showNotification(`"${deleteModTarget.name}" wurde wieder eingeblendet.`);
+                      showNotification(tr("\"{name}\" wurde wieder eingeblendet.", { name: deleteModTarget.name }));
                       setDeleteModTarget(null);
                       setDeletePreview(null);
                     }}
@@ -8199,14 +8236,14 @@ export default function App() {
                         ? "bg-emerald-100 hover:bg-emerald-200 text-black border-emerald-300 font-semibold shadow-xs"
                         : "bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-500/40 hover:border-emerald-500/70"
                     }`}
-                    title="Diesen Eintrag wieder in der Spieleliste einblenden."
+                    title={tr("Diesen Eintrag wieder in der Spieleliste einblenden.")}
                   >
                     <div className="flex items-center justify-center gap-1.5 font-semibold text-xs text-center whitespace-normal break-words leading-tight">
                       <Eye className={`w-3.5 h-3.5 shrink-0 ${theme === "light" ? "text-emerald-800" : "text-emerald-400"}`} />
-                      <span>Eintrag einblenden</span>
+                      <span>{tr("Eintrag einblenden")}</span>
                     </div>
                     <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-700" : "text-slate-400"}`}>
-                      wieder anzeigen
+                      {tr("wieder anzeigen")}
                     </span>
                   </button>
                 ) : (
@@ -8214,7 +8251,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       updateGameMeta(deleteModTarget.id, { hidden: true });
-                      showNotification(`"${deleteModTarget.name}" wurde ausgeblendet (keine Dateien gelöscht).`);
+                      showNotification(tr("\"{name}\" wurde ausgeblendet (keine Dateien gelöscht).", { name: deleteModTarget.name }));
                       if (selectedGame?.id === deleteModTarget.id) {
                         setSelectedGame(null);
                       }
@@ -8226,14 +8263,14 @@ export default function App() {
                         ? "bg-amber-100 hover:bg-amber-200 text-black border-amber-300 font-semibold shadow-xs"
                         : "bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/40 hover:border-amber-500/70"
                     }`}
-                    title="Diesen Eintrag nur aus der Liste ausblenden. Es werden keine Dateien gelöscht."
+                    title={tr("Diesen Eintrag nur aus der Liste ausblenden. Es werden keine Dateien gelöscht.")}
                   >
                     <div className="flex items-center justify-center gap-1.5 font-semibold text-xs text-center whitespace-normal break-words leading-tight">
                       <EyeOff className={`w-3.5 h-3.5 shrink-0 ${theme === "light" ? "text-amber-800" : "text-amber-400"}`} />
-                      <span>Eintrag verstecken</span>
+                      <span>{tr("Eintrag verstecken")}</span>
                     </div>
                     <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-700" : "text-slate-400"}`}>
-                      nichts entfernen
+                      {tr("nichts entfernen")}
                     </span>
                   </button>
                 )}
@@ -8248,11 +8285,11 @@ export default function App() {
                       ? "bg-rose-100 hover:bg-rose-200 text-black border-rose-300 font-bold shadow-xs"
                       : "bg-rose-950/70 hover:bg-rose-900/90 text-rose-200 border-rose-500/50 hover:border-rose-400 font-semibold"
                   }`}
-                  title="Löscht alles, was angehakt ist. Die Hinweise an den Ordnern zeigen, ob der Eintrag entfernt wird oder erhalten bleibt."
+                  title={tr("Löscht alles, was angehakt ist. Die Hinweise an den Ordnern zeigen, ob der Eintrag entfernt wird oder erhalten bleibt.")}
                 >
                   <div className="flex items-center justify-center gap-1.5 font-bold text-xs text-center whitespace-normal break-words leading-tight">
                     <Trash2 className={`w-3.5 h-3.5 shrink-0 ${theme === "light" ? "text-rose-700" : "text-rose-400"}`} />
-                    <span>{deleteBusy ? "Lösche..." : `Dateien löschen (${deleteSummaryNow()?.total ?? 0})`}</span>
+                    <span>{deleteBusy ? tr("Lösche...") : tr("Dateien löschen ({n})", { n: deleteSummaryNow()?.total ?? 0 })}</span>
                   </div>
                   <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-700" : "text-slate-400"}`}>
                     {"\u00A0"}
@@ -8271,11 +8308,11 @@ export default function App() {
                       ? "bg-slate-100 hover:bg-slate-200 text-black border-slate-300 font-medium shadow-xs"
                       : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
                   }`}
-                  title="Schließt diesen Dialog ohne Änderungen."
+                  title={tr("Schließt diesen Dialog ohne Änderungen.")}
                 >
                   <div className="flex items-center justify-center gap-1.5 font-medium text-xs text-center whitespace-normal break-words leading-tight">
                     <X className="w-3.5 h-3.5 shrink-0" />
-                    <span>Abbrechen</span>
+                    <span>{tr("Abbrechen")}</span>
                   </div>
                   <span className={`text-[10px] mt-0.5 ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
                     {"\u00A0"}
@@ -8294,20 +8331,20 @@ export default function App() {
             <div className="flex items-center gap-2.5 text-amber-400">
               <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
               <h3 className="font-bold text-sm text-slate-100">
-                Bereits vorhanden – Überschreiben?
+                {tr("Bereits vorhanden – Überschreiben?")}
               </h3>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
               {overwriteTarget.game.category === "UEVR" ? (
                 <>
-                  Für <strong className="text-white">{overwriteTarget.game.name}</strong> existiert in{" "}
-                  <code className="text-purple-300 font-mono text-[11px] bg-slate-950 px-1 py-0.5 rounded">AppData\Roaming\UnrealVRMod</code>{" "}
-                  bereits ein aktives Profil. Wenn du das Profil neu installierst, wird der aktuelle Stand durch die Vorlage überschrieben. Möchtest du fortfahren?
+                  {tr("Für")} <strong className="text-white">{overwriteTarget.game.name}</strong> {tr("existiert in")}{" "}
+                  <code className="text-purple-300 font-mono text-[11px] bg-slate-950 px-1 py-0.5 rounded">AppData\Roaming\UnrealVRMod</code>
+                  {tr(" bereits ein aktives Profil. Wenn du das Profil neu installierst, wird der aktuelle Stand durch die Vorlage überschrieben. Möchtest du fortfahren?")}
                 </>
               ) : (
                 <>
-                  Die Mod für <strong className="text-white">{overwriteTarget.game.name}</strong> ist im Spieleordner bereits installiert. Wenn du die Mod neu installierst, werden vorhandene Mod-Dateien überschrieben. Möchtest du fortfahren?
+                  {tr("Die Mod für")} <strong className="text-white">{overwriteTarget.game.name}</strong> {tr("ist im Spieleordner bereits installiert. Wenn du die Mod neu installierst, werden vorhandene Mod-Dateien überschrieben. Möchtest du fortfahren?")}
                 </>
               )}
             </p>
@@ -8317,7 +8354,7 @@ export default function App() {
                 onClick={() => setOverwriteTarget(null)}
                 className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
               >
-                Abbrechen
+                {tr("Abbrechen")}
               </button>
               <button
                 onClick={() => {
@@ -8329,7 +8366,7 @@ export default function App() {
               >
                 <PackageCheck className="w-3.5 h-3.5" />
                 <span>
-                  {overwriteTarget.game.category === "UEVR" ? "Ja, Profil ersetzen" : "Ja, überschreiben & installieren"}
+                  {overwriteTarget.game.category === "UEVR" ? tr("Ja, Profil ersetzen") : tr("Ja, überschreiben & installieren")}
                 </span>
               </button>
             </div>
@@ -8344,7 +8381,7 @@ export default function App() {
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
                 <Sparkles className="w-4 h-4 text-indigo-400" />
-                <span>Mod-Version wechseln</span>
+                <span>{tr("Mod-Version wechseln")}</span>
               </div>
               <button
                 onClick={() => setSwitchVersionTarget(null)}
@@ -8355,21 +8392,21 @@ export default function App() {
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Für <strong className="text-white">{switchVersionTarget.game.name}</strong> ist aktuell bereits eine Mod-Version installiert.
+              {tr("Für")} <strong className="text-white">{switchVersionTarget.game.name}</strong>{tr(" ist aktuell bereits eine Mod-Version installiert.")}
               <br /><br />
-              Möchtest du die Version <strong className="text-indigo-300 font-mono">{switchVersionTarget.file.name}</strong> jetzt direkt installieren und die aktuelle Installation ersetzen?
+              {tr("Möchtest du die Version")} <strong className="text-indigo-300 font-mono">{switchVersionTarget.file.name}</strong> {tr("jetzt direkt installieren und die aktuelle Installation ersetzen?")}
             </p>
 
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-400 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span>Ausgewählte Datei:</span>
+                <span>{tr("Ausgewählte Datei:")}</span>
                 <span className="font-mono text-slate-200 truncate max-w-[220px]" title={switchVersionTarget.file.name}>
                   {switchVersionTarget.file.name}
                 </span>
               </div>
               {switchVersionTarget.file.relative_path.includes("/") && (
                 <div className="flex items-center justify-between">
-                  <span>Ordner:</span>
+                  <span>{tr("Ordner:")}</span>
                   <span className="font-mono text-slate-300">
                     📁 {switchVersionTarget.file.relative_path.split("/")[0]}
                   </span>
@@ -8377,7 +8414,7 @@ export default function App() {
               )}
               {switchVersionTarget.file.modified_timestamp > 0 && (
                 <div className="flex items-center justify-between">
-                  <span>Mod-Stand (intern):</span>
+                  <span>{tr("Mod-Stand (intern):")}</span>
                   <span className="text-slate-300 font-mono">
                     {formatTimestamp(switchVersionTarget.file.modified_timestamp)}
                   </span>
@@ -8385,7 +8422,7 @@ export default function App() {
               )}
               {switchVersionTarget.file.size_formatted && (
                 <div className="flex items-center justify-between">
-                  <span>Dateigröße:</span>
+                  <span>{tr("Dateigröße:")}</span>
                   <span className="text-slate-300 font-mono">
                     {switchVersionTarget.file.size_formatted}
                   </span>
@@ -8413,13 +8450,13 @@ export default function App() {
                     // 3. Neue Mod installieren
                     await executeInstallMod(game, file.relative_path);
                   } catch (err) {
-                    alert("Fehler beim Wechseln der Mod: " + err);
+                    alert(tr("Fehler beim Wechseln der Mod: ") + err);
                   }
                 }}
                 className="w-full py-2 px-3 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5"
               >
                 <PackageCheck className="w-4 h-4" />
-                <span>Ja, alte Version ersetzen & neu installieren</span>
+                <span>{tr("Ja, alte Version ersetzen & neu installieren")}</span>
               </button>
 
               <button
@@ -8429,18 +8466,18 @@ export default function App() {
                   updateGameMeta(game.id, {
                     selected_source_archive: file.relative_path,
                   });
-                  showNotification(`Version "${file.name}" als aktiv ausgewählt (noch nicht installiert).`);
+                  showNotification(tr("Version \"{name}\" als aktiv ausgewählt (noch nicht installiert).", { name: file.name }));
                 }}
                 className="w-full py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 border border-slate-700"
               >
-                <span>Nein, nur vormerken (nicht installieren)</span>
+                <span>{tr("Nein, nur vormerken (nicht installieren)")}</span>
               </button>
 
               <button
                 onClick={() => setSwitchVersionTarget(null)}
                 className="w-full py-1 text-slate-400 hover:text-slate-300 text-[11px] text-center"
               >
-                Abbrechen
+                {tr("Abbrechen")}
               </button>
             </div>
           </div>
@@ -8455,10 +8492,9 @@ export default function App() {
           }`}>
             <div className={`p-4 border-b flex items-start justify-between gap-3 ${theme === "light" ? "border-slate-200" : "border-slate-800"}`}>
               <div>
-                <h3 className="font-bold text-sm">Neue UEVR-Profile in AppData</h3>
+                <h3 className="font-bold text-sm">{tr("Neue UEVR-Profile in AppData")}</h3>
                 <p className={`text-[11px] mt-0.5 ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
-                  Diese Profile liegen in AppData\UnrealVRMod, haben aber noch keine Sicherung im Mod-Ordner. „Sichern“ legt
-                  pro Profil einen Ordner mit ZIP in 1_UEVR\Profiles an – danach erscheint das Spiel in der Liste.
+                  {tr("Diese Profile liegen in AppData\\UnrealVRMod, haben aber noch keine Sicherung im Mod-Ordner. „Sichern“ legt pro Profil einen Ordner mit ZIP in 1_UEVR\\Profiles an – danach erscheint das Spiel in der Liste.")}
                 </p>
               </div>
               <button onClick={() => setShowNewProfiles(false)} className="p-1 text-slate-400 hover:text-slate-200 rounded">
@@ -8472,20 +8508,20 @@ export default function App() {
                 className="hover:underline text-sky-500"
                 onClick={() => setNewProfilePick(new Set(newProfiles.map((p) => p.roaming_name)))}
               >
-                Alle auswählen
+                {tr("Alle auswählen")}
               </button>
               <button type="button" className="hover:underline text-sky-500" onClick={() => setNewProfilePick(new Set())}>
-                Keine
+                {tr("Keine")}
               </button>
-              <span className="ml-auto text-slate-400">{newProfilePick.size} von {newProfiles.length} ausgewählt</span>
+              <span className="ml-auto text-slate-400">{tr("{sel} von {total} ausgewählt", { sel: newProfilePick.size, total: newProfiles.length })}</span>
               {newProfileIgnoredCount > 0 && (
                 <button
                   type="button"
                   className="hover:underline text-slate-400"
                   onClick={resetIgnoredProfiles}
-                  title="Alle ausgeblendeten Profile wieder anbieten"
+                  title={tr("Alle ausgeblendeten Profile wieder anbieten")}
                 >
-                  Ausgeblendete wieder einblenden ({newProfileIgnoredCount})
+                  {tr("Ausgeblendete wieder einblenden ({n})", { n: newProfileIgnoredCount })}
                 </button>
               )}
             </div>
@@ -8523,14 +8559,14 @@ export default function App() {
                         className={`w-full border rounded px-2 py-0.5 text-xs focus:outline-none focus:border-amber-500 ${
                           theme === "light" ? "bg-white border-slate-300 text-slate-900" : "bg-slate-950 border-slate-700 text-slate-100"
                         }`}
-                        title="Name des Ordners im Mod-Ordner (änderbar)"
+                        title={tr("Name des Ordners im Mod-Ordner (änderbar)")}
                       />
                       <div className="flex items-center gap-2 text-[10px] text-slate-400 font-mono">
                         <span className="truncate" title={p.roaming_path}>{p.roaming_name}</span>
                         {p.modified_timestamp > 0 && <span className="shrink-0">· {formatTimestamp(p.modified_timestamp)}</span>}
                         {p.matched_game && (
                           <span className="shrink-0 px-1.5 rounded border text-[9px] font-semibold bg-emerald-500/15 text-emerald-400 border-emerald-500/30">
-                            Spiel erkannt
+                            {tr("Spiel erkannt")}
                           </span>
                         )}
                       </div>
@@ -8541,7 +8577,7 @@ export default function App() {
                         disabled={newProfileBusy}
                         onClick={() => importProfiles([p.roaming_name])}
                         className="p-1 rounded text-amber-500 hover:bg-amber-500/15 disabled:opacity-40 cursor-pointer"
-                        title="Nur dieses Profil sichern (Eintrag erstellen)"
+                        title={tr("Nur dieses Profil sichern (Eintrag erstellen)")}
                       >
                         <Archive className="w-3.5 h-3.5" />
                       </button>
@@ -8550,7 +8586,7 @@ export default function App() {
                         disabled={newProfileBusy}
                         onClick={() => ignoreProfiles([p.roaming_name])}
                         className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-700/40 disabled:opacity-40 cursor-pointer"
-                        title="Nur dieses Profil ausblenden (nicht mehr anbieten)"
+                        title={tr("Nur dieses Profil ausblenden (nicht mehr anbieten)")}
                       >
                         <EyeOff className="w-3.5 h-3.5" />
                       </button>
@@ -8559,7 +8595,7 @@ export default function App() {
                         disabled={newProfileBusy}
                         onClick={() => deleteProfiles([p.roaming_name])}
                         className="p-1 rounded text-rose-500 hover:text-rose-400 hover:bg-rose-950/40 disabled:opacity-40 cursor-pointer"
-                        title="Nur dieses Profil aus AppData löschen (in den Trash verschieben)"
+                        title={tr("Nur dieses Profil aus AppData löschen (in den Trash verschieben)")}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -8569,11 +8605,10 @@ export default function App() {
               })}
               {newProfiles.length === 0 && (
                 <div className="py-6 text-center text-xs text-slate-400 space-y-1">
-                  <div>Keine neuen Profile.</div>
+                  <div>{tr("Keine neuen Profile.")}</div>
                   {newProfileIgnoredCount > 0 && (
                     <div>
-                      {newProfileIgnoredCount} Profil(e) in AppData sind ausgeblendet. „Ausgeblendete wieder einblenden“ (oben rechts)
-                      bietet sie wieder an, dann kannst du sie sichern, ausblenden oder löschen.
+                      {tr("{n} Profil(e) in AppData sind ausgeblendet. „Ausgeblendete wieder einblenden“ (oben rechts) bietet sie wieder an, dann kannst du sie sichern, ausblenden oder löschen.", { n: newProfileIgnoredCount })}
                     </div>
                   )}
                 </div>
@@ -8584,7 +8619,6 @@ export default function App() {
               const total = newProfiles.length;
               const n = newProfilePick.size;
               const all = total > 0 && n === total;
-              const scope = all ? "Alle" : "Ausgewählte";
               const disabled = newProfileBusy || n === 0;
               const names = newProfiles.filter((p) => newProfilePick.has(p.roaming_name)).map((p) => p.roaming_name);
               return (
@@ -8598,11 +8632,11 @@ export default function App() {
                         ? "bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300"
                         : "bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 border-rose-800/60"
                     }`}
-                    title="Roaming-Ordner der Auswahl aus AppData entfernen (in den Papierkorb des Mod-Ordners)"
+                    title={tr("Roaming-Ordner der Auswahl aus AppData entfernen (in den Papierkorb des Mod-Ordners)")}
                   >
                     <span className="flex flex-col items-center leading-tight">
-                      <span>{scope} löschen ({n})</span>
-                      <span className="text-[9px] font-normal opacity-70">AppData-Ordner → Trash</span>
+                      <span>{all ? tr("Alle löschen ({n})", { n }) : tr("Ausgewählte löschen ({n})", { n })}</span>
+                      <span className="text-[9px] font-normal opacity-70">{tr("AppData-Ordner → Trash")}</span>
                     </span>
                   </button>
                   <button
@@ -8614,11 +8648,11 @@ export default function App() {
                         ? "bg-white hover:bg-slate-100 text-slate-800 border-slate-300"
                         : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
                     }`}
-                    title="Nicht mehr anbieten (AppData bleibt unverändert)"
+                    title={tr("Nicht mehr anbieten (AppData bleibt unverändert)")}
                   >
                     <span className="flex flex-col items-center leading-tight">
-                      <span>{scope} ausblenden ({n})</span>
-                      <span className="text-[9px] font-normal opacity-70">nicht mehr anbieten</span>
+                      <span>{all ? tr("Alle ausblenden ({n})", { n }) : tr("Ausgewählte ausblenden ({n})", { n })}</span>
+                      <span className="text-[9px] font-normal opacity-70">{tr("nicht mehr anbieten")}</span>
                     </span>
                   </button>
                   <button
@@ -8626,7 +8660,7 @@ export default function App() {
                     disabled={disabled}
                     onClick={() => importProfiles(names)}
                     className="btn-white-fg px-3 py-1 rounded text-xs font-semibold bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-                    title="ZIP im Mod-Ordner anlegen und Eintrag in der Liste erstellen"
+                    title={tr("ZIP im Mod-Ordner anlegen und Eintrag in der Liste erstellen")}
                   >
                     {newProfileBusy ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
@@ -8634,8 +8668,8 @@ export default function App() {
                       <Archive className="w-3.5 h-3.5 text-white" />
                     )}
                     <span className="flex flex-col items-start leading-tight">
-                      <span className="text-white">{scope} sichern ({n})</span>
-                      <span className="text-[9px] font-normal text-white/80">Einträge erstellen</span>
+                      <span className="text-white">{all ? tr("Alle sichern ({n})", { n }) : tr("Ausgewählte sichern ({n})", { n })}</span>
+                      <span className="text-[9px] font-normal text-white/80">{tr("Einträge erstellen")}</span>
                     </span>
                   </button>
                 </div>
@@ -8655,10 +8689,10 @@ export default function App() {
               </div>
               <div>
                 <h3 className="font-bold text-base text-white">
-                  Willkommen beim VR Mod Manager
+                  {tr("Willkommen beim VR Mod Manager")}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Ersteinrichtung deines Mod-Ordners und UEVR-Umgebung
+                  {tr("Ersteinrichtung deines Mod-Ordners und UEVR-Umgebung")}
                 </p>
               </div>
             </div>
@@ -8667,7 +8701,7 @@ export default function App() {
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                 <Folder className="w-4 h-4 text-violet-400" />
-                <span>VR Mods Ordner</span>
+                <span>{tr("VR Mods Ordner")}</span>
                 <span className="text-red-400">*</span>
               </label>
               <div className="flex items-center gap-2">
@@ -8683,14 +8717,14 @@ export default function App() {
                   onClick={async () => {
                     try {
                       const chosen = await invoke<string | null>("pick_folder_dialog", {
-                        title: "VR Mods Hauptordner auswählen",
+                        title: tr("VR Mods Hauptordner auswählen"),
                         initialDir: setupModsRoot || null
                       });
                       if (chosen) {
                         setSetupModsRoot(chosen);
                       }
                     } catch (err) {
-                      alert("Fehler beim Öffnen der Ordnerauswahl: " + err);
+                      alert(tr("Fehler beim Öffnen der Ordnerauswahl: ") + err);
                     }
                   }}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
@@ -8700,13 +8734,13 @@ export default function App() {
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Ordner auswählen...</span>
+                  <span>{tr("Ordner auswählen...")}</span>
                 </button>
               </div>
               <div className="text-[11px] text-slate-400 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 leading-relaxed">
-                Die Dateien in diesem Ordner dienen als <strong className="text-slate-200">Backup</strong> und als <strong className="text-slate-200">Installationsquelle (Source)</strong>: Von hier aus installiert der Manager Mods ins Spiel und stellt UEVR-Profile wieder her, und neue Sicherungen werden hier abgelegt.
+                {tr("Die Dateien in diesem Ordner dienen als")} <strong className="text-slate-200">Backup</strong> {tr("und als")} <strong className="text-slate-200">{tr("Installationsquelle (Source)")}</strong>{tr(": Von hier aus installiert der Manager Mods ins Spiel und stellt UEVR-Profile wieder her, und neue Sicherungen werden hier abgelegt.")}
                 <br />
-                Der Ordner sollte <strong className="text-slate-200">ZIP-Archive</strong> mit deinen Mods oder Profilen enthalten. Es gibt <strong className="text-slate-200">keine besonderen Anforderungen</strong> an eine starre Ordnerstruktur – ZIP-Archive können direkt im Ordner oder in beliebigen Unterordnern liegen.
+                {tr("Der Ordner sollte")} <strong className="text-slate-200">{tr("ZIP-Archive")}</strong> {tr("mit deinen Mods oder Profilen enthalten. Es gibt")} <strong className="text-slate-200">{tr("keine besonderen Anforderungen")}</strong> {tr("an eine starre Ordnerstruktur – ZIP-Archive können direkt im Ordner oder in beliebigen Unterordnern liegen.")}
               </div>
             </div>
 
@@ -8714,7 +8748,7 @@ export default function App() {
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                 <Sliders className="w-4 h-4 text-purple-400" />
-                <span>UEVR Injector Pfad <span className="text-slate-500 font-normal">(optional)</span></span>
+                <span>{tr("UEVR Injector Pfad")} <span className="text-slate-500 font-normal">(optional)</span></span>
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -8733,7 +8767,7 @@ export default function App() {
                         ? "bg-white hover:bg-rose-50 text-rose-600 border-slate-300"
                         : "bg-slate-800 hover:bg-rose-950/50 text-rose-400 border-slate-700"
                     }`}
-                    title="Auswahl zurücksetzen"
+                    title={tr("Auswahl zurücksetzen")}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -8743,7 +8777,7 @@ export default function App() {
                   onClick={async () => {
                     try {
                       const chosen = await invoke<string | null>("pick_file_dialog", {
-                        title: "UEVRInjector.exe auswählen",
+                        title: tr("UEVRInjector.exe auswählen"),
                         initialDir: setupUevrPath || setupModsRoot || null,
                         filterName: "UEVR Injector (*.exe)",
                         filterSpec: "*.exe"
@@ -8752,7 +8786,7 @@ export default function App() {
                         setSetupUevrPath(chosen);
                       }
                     } catch (err) {
-                      alert("Fehler beim Öffnen der Dateiauswahl: " + err);
+                      alert(tr("Fehler beim Öffnen der Dateiauswahl: ") + err);
                     }
                   }}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
@@ -8762,11 +8796,11 @@ export default function App() {
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Datei auswählen...</span>
+                  <span>{tr("Datei auswählen...")}</span>
                 </button>
               </div>
               <p className="text-[11px] text-slate-400">
-                Pfad zur <code className="text-purple-300 font-mono">UEVRInjector.exe</code>. Falls leer, wird automatisch im Mod-Ordner gesucht oder du legst ihn später fest.
+                {tr("Pfad zur")} <code className="text-purple-300 font-mono">UEVRInjector.exe</code>{tr(". Falls leer, wird automatisch im Mod-Ordner gesucht oder du legst ihn später fest.")}
               </p>
             </div>
 
@@ -8777,8 +8811,8 @@ export default function App() {
                   <Archive className="w-4 h-4 text-purple-400" />
                   <span>
                     {setupInfo.appdata_profiles_count > 0
-                      ? `${setupInfo.appdata_profiles_count} UEVR-Profile in AppData gefunden`
-                      : "UEVR-Profile in AppData"}
+                      ? tr("{n} UEVR-Profile in AppData gefunden", { n: setupInfo.appdata_profiles_count })
+                      : tr("UEVR-Profile in AppData")}
                   </span>
                 </label>
                 <p className="text-[11px] text-slate-400 font-mono break-all">
@@ -8790,13 +8824,13 @@ export default function App() {
                     {([
                       {
                         id: "backup" as const,
-                        title: "UEVR Profile in VR Mod Ordner sichern (Einträge anlegen)",
-                        text: "Jedes Profil wird als ZIP in deinem oben ausgewählten VR Mod Ordner gesichert und erscheint als Eintrag in der Liste. Spielnamen werden anhand deiner installierten Spiele erkannt.",
+                        title: tr("UEVR Profile in VR Mod Ordner sichern (Einträge anlegen)"),
+                        text: tr("Jedes Profil wird als ZIP in deinem oben ausgewählten VR Mod Ordner gesichert und erscheint als Eintrag in der Liste. Spielnamen werden anhand deiner installierten Spiele erkannt."),
                       },
                       {
                         id: "skip" as const,
-                        title: "UEVR Profile nicht sichern",
-                        text: "Die vorhandenen Profile werden nicht in den oben ausgewählten VR Mod Ordner gesichert und es werden keine Einträge für diese Spiele erstellt. Du kannst nach dem Onboarding entscheiden, was mit diesen Profilen geschehen soll.",
+                        title: tr("UEVR Profile nicht sichern"),
+                        text: tr("Die vorhandenen Profile werden nicht in den oben ausgewählten VR Mod Ordner gesichert und es werden keine Einträge für diese Spiele erstellt. Du kannst nach dem Onboarding entscheiden, was mit diesen Profilen geschehen soll."),
                       },
                     ]).map((opt) => (
                       <label
@@ -8822,15 +8856,15 @@ export default function App() {
                     ))}
                     {setupAppdataMode === "backup" && (
                       <p className="text-[10.5px] text-slate-500">
-                        Das Erkennen der Spielnamen kann beim Abschluss einen Moment dauern.
+                        {tr("Das Erkennen der Spielnamen kann beim Abschluss einen Moment dauern.")}
                       </p>
                     )}
                   </div>
                 ) : (
                   <p className="text-[11px] text-slate-400 leading-relaxed">
                     {setupInfo.appdata_found
-                      ? "Dort liegen noch keine UEVR-Profile. Neue Profile (z. B. nach dem Injizieren außerhalb des Managers) erkennt der Manager später automatisch und bietet an, sie zu sichern."
-                      : "Der Ordner existiert noch nicht. Sobald du mit UEVR injizierst, legt UEVR ihn an – der Manager erkennt neue Profile dann automatisch."}
+                      ? tr("Dort liegen noch keine UEVR-Profile. Neue Profile (z. B. nach dem Injizieren außerhalb des Managers) erkennt der Manager später automatisch und bietet an, sie zu sichern.")
+                      : tr("Der Ordner existiert noch nicht. Sobald du mit UEVR injizierst, legt UEVR ihn an – der Manager erkennt neue Profile dann automatisch.")}
                   </p>
                 )}
               </div>
@@ -8846,12 +8880,12 @@ export default function App() {
                 {setupLoading ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Richte ein...</span>
+                    <span>{tr("Richte ein...")}</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Einrichtung abschließen & Starten</span>
+                    <span>{tr("Einrichtung abschließen & Starten")}</span>
                   </>
                 )}
               </button>
