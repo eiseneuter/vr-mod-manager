@@ -2,6 +2,13 @@
 
 A library for flat-to-VR mods on Windows. It keeps your VR mods, UEVR profiles and the games they belong to in one place and starts a game together with its mod.
 
+![Library with filters, game list and the UEVR settings of the selected game](images/library.jpg)
+
+<p>
+  <img src="images/details.jpg" width="62%" alt="Standalone mods: local mod archives and GitHub releases of the selected mod">
+  <img src="images/delete-dialog.png" width="36%" alt="Delete dialog: choose which mod and profile files to remove">
+</p>
+
 - Windows 10/11, no installation – a single exe
 - User interface in German
 - Manages UEVR profiles (backs up and imports the profiles in `%APPDATA%\UnrealVRMod`)
