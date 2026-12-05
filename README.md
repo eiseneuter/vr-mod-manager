@@ -10,7 +10,7 @@ A library for flat-to-VR mods on Windows. It keeps your VR mods, UEVR profiles a
 </p>
 
 - Windows 10/11, no installation – a single exe
-- User interface in German
+- User interface in English or German: switch with the DE/EN button in the header (the first start follows the Windows language)
 - Manages UEVR profiles (backs up and imports the profiles in `%APPDATA%\UnrealVRMod`)
 - Recognizes mods for praydog's REFramework, Luke Ross' REAL VR, UUVR and VRGIN
 - Finds installed games in Steam and Epic libraries and in standalone folders
