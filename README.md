@@ -10,7 +10,7 @@ A library for flat-to-VR mods on Windows. It keeps your VR mods, UEVR profiles a
 
 ## Download
 
-Get `VR Mod Manager.exe` from the [latest release](https://github.com/eiseneuter/vr-mod-manager/releases/latest) and run it. On first start it asks for your main VR mods folder.
+Get `VR-Mod-Manager-<version>.exe` from the [latest release](https://github.com/eiseneuter/vr-mod-manager/releases/latest) and run it. On first start it asks for your main VR mods folder.
 
 The exe is not signed, so Windows SmartScreen may ask once ("More info" → "Run anyway").
 
