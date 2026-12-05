@@ -1,0 +1,365 @@
+@import "tailwindcss";
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #090d16;
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+  color-scheme: dark;
+}
+
+html.theme-light, body.theme-light, #root:has(.theme-light), .theme-light {
+  background-color: #f4f5f9;
+  color: #1e293b;
+  color-scheme: light;
+}
+
+/* Custom modern sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.4);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
+/* Row animations */
+.table-row-hover {
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Glassmorphism accents */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Modern, robust checkboxes using native engine & accent-color (identical to Config tab) */
+input[type="checkbox"] {
+  accent-color: #9333ea;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed !important;
+}
+
+/* Specific accent-color mappings */
+input[type="checkbox"].accent-purple-600,
+input[type="checkbox"][class*="purple"] {
+  accent-color: #9333ea;
+}
+
+input[type="checkbox"].accent-amber-500,
+input[type="checkbox"][class*="amber"] {
+  accent-color: #f59e0b;
+}
+
+input[type="checkbox"].accent-rose-500,
+input[type="checkbox"][class*="rose"] {
+  accent-color: #f43f5e;
+}
+
+/* ==========================================================================
+   ELEGANT NORDIC ALABASTER & AMETHYST LIGHT THEME
+   Außergewöhnliches, edles und harmonisches helles Theme
+   ========================================================================== */
+
+.theme-light {
+  background-color: #f4f5f9 !important;
+  color: #1e293b !important;
+}
+
+/* Light Scrollbar */
+.theme-light ::-webkit-scrollbar-track,
+html.theme-light ::-webkit-scrollbar-track {
+  background: rgba(241, 245, 249, 0.7);
+}
+.theme-light ::-webkit-scrollbar-thumb,
+html.theme-light ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+.theme-light ::-webkit-scrollbar-thumb:hover,
+html.theme-light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+/* Glass Panels */
+.theme-light .glass-panel {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(226, 232, 240, 0.9) !important;
+}
+
+/* 1. Header */
+.theme-light header {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04);
+}
+
+/* 2. Sidebar Navigation */
+.theme-light aside {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* 3. Main Container & Inner Panels */
+.theme-light main,
+.theme-light section,
+.theme-light .bg-slate-900:not(input),
+.theme-light [class*="bg-slate-900/"] {
+  background-color: #ffffff !important;
+}
+
+.theme-light [class*="bg-slate-950"],
+.theme-light [class*="bg-[#090d16]"] {
+  background-color: #f4f5f9 !important;
+}
+
+.theme-light .bg-slate-800,
+.theme-light [class*="bg-slate-800/"] {
+  background-color: #f1f4f9 !important;
+}
+
+/* Hover surfaces */
+.theme-light [class*="hover:bg-slate-800"]:hover,
+.theme-light [class*="hover:bg-slate-700"]:hover {
+  background-color: #e6ebf3 !important;
+}
+
+/* 4. Borders & Dividers */
+.theme-light [class*="border-slate-800"],
+.theme-light [class*="border-slate-700"] {
+  border-color: #e2e8f0 !important;
+}
+
+.theme-light [class*="divide-slate-800"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #edf2f7 !important;
+}
+
+/* 5. Typography Hierarchy */
+.theme-light [class*="text-slate-100"],
+.theme-light [class*="text-white"]:not(:where([class*="bg-violet"], [class*="bg-rose"], [class*="bg-emerald"], [class*="bg-amber"], [class*="bg-indigo"], [class*="bg-gradient"], [class*="bg-blue"], [class*="bg-purple"], [class*="bg-sky"], [class*="bg-cyan"], [class*="bg-teal"], .checkmark-white, [class*="checkmark-white"], .btn-white-fg, .btn-white-fg *)) {
+  color: #0f172a !important;
+}
+
+/* Preserve pure white text & icons inside solid vibrant colored action buttons in Light Mode */
+.theme-light .btn-white-fg,
+.theme-light .btn-white-fg *,
+.theme-light button.bg-sky-600,
+.theme-light button.bg-sky-600 *,
+.theme-light button.bg-emerald-600,
+.theme-light button.bg-emerald-600 *,
+.theme-light button.bg-emerald-600\/80,
+.theme-light button.bg-emerald-600\/80 *,
+.theme-light button.bg-indigo-600,
+.theme-light button.bg-indigo-600 *,
+.theme-light button.bg-indigo-600\/80,
+.theme-light button.bg-indigo-600\/80 *,
+.theme-light button.bg-indigo-700\/80,
+.theme-light button.bg-indigo-700\/80 *,
+.theme-light button.bg-purple-600,
+.theme-light button.bg-purple-600 *,
+.theme-light button.bg-purple-700\/80,
+.theme-light button.bg-purple-700\/80 *,
+.theme-light button.bg-blue-600,
+.theme-light button.bg-blue-600 *,
+.theme-light button.bg-violet-600,
+.theme-light button.bg-violet-600 *,
+.theme-light button.bg-amber-600,
+.theme-light button.bg-amber-600 *,
+.theme-light button.hover\:bg-violet-600:hover,
+.theme-light button.hover\:bg-violet-600:hover * {
+  color: #ffffff !important;
+}
+
+/* Light mode selected row text preservation */
+.theme-light tr[class*="bg-blue"] .text-white,
+.theme-light tr[class*="bg-blue-400"] .text-white,
+.theme-light tr[class*="bg-blue"] span.text-white {
+  color: #ffffff !important;
+}
+.theme-light tr[class*="bg-blue"] .text-blue-50,
+.theme-light tr[class*="bg-blue"] .text-blue-100 {
+  color: #eff6ff !important;
+}
+.theme-light tr[class*="bg-blue"] .text-orange-200,
+.theme-light tr[class*="bg-blue-400"] .text-orange-200 {
+  color: #fed7aa !important;
+}
+.theme-light tr[class*="bg-blue"] .fill-orange-200,
+.theme-light tr[class*="bg-blue-400"] .fill-orange-200 {
+  fill: #fed7aa !important;
+}
+
+/* Checkmark tick & selected-row status icon must ALWAYS keep high contrast */
+.theme-light .checkmark-white,
+.theme-light svg.checkmark-white,
+.theme-light svg.checkmark-white *,
+.theme-light .status-selected-white,
+.theme-light svg.status-selected-white,
+.theme-light svg.status-selected-white *,
+.theme-light button[class*="bg-purple"] svg,
+.theme-light button[class*="bg-purple"] svg *,
+.checkmark-white,
+.status-selected-white,
+svg.status-selected-white * {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.theme-light .status-selected-emerald,
+.theme-light svg.status-selected-emerald,
+.theme-light svg.status-selected-emerald *,
+.status-selected-emerald,
+svg.status-selected-emerald * {
+  color: #a7f3d0 !important;
+  stroke: #a7f3d0 !important;
+}
+
+.theme-light [class*="text-slate-200"],
+.theme-light [class*="text-slate-300"],
+.theme-light [class*="text-slate-400"]:not(:disabled):not([class*="cursor-not-allowed"]):not(.line-through):not(.icon-muted),
+.theme-light [class*="text-slate-500"]:not(:disabled):not([class*="cursor-not-allowed"]):not(.line-through):not(.icon-muted),
+.theme-light [class*="text-slate-600"]:not(:disabled):not([class*="cursor-not-allowed"]):not(.line-through):not(.icon-muted) {
+  color: #334155 !important;
+}
+
+.theme-light :disabled[class*="text-slate-400"],
+.theme-light :disabled[class*="text-slate-500"],
+.theme-light [class*="cursor-not-allowed"][class*="text-slate-400"],
+.theme-light [class*="cursor-not-allowed"] [class*="text-slate-400"],
+.theme-light .line-through[class*="text-slate-400"],
+.theme-light .icon-muted {
+  color: #94a3b8 !important;
+}
+
+/* 6. Inputs & Search */
+.theme-light input[type="text"],
+.theme-light textarea,
+.theme-light select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light input::placeholder,
+.theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* 7. Checkboxes in Light Mode */
+.theme-light input[type="checkbox"] {
+  accent-color: #9333ea;
+  cursor: pointer;
+}
+
+.theme-light input[type="checkbox"].accent-purple-600,
+.theme-light input[type="checkbox"][class*="purple"] {
+  accent-color: #9333ea;
+}
+
+.theme-light input[type="checkbox"].accent-amber-500,
+.theme-light input[type="checkbox"][class*="amber"] {
+  accent-color: #f59e0b;
+}
+
+.theme-light input[type="checkbox"].accent-rose-500,
+.theme-light input[type="checkbox"][class*="rose"] {
+  accent-color: #f43f5e;
+}
+
+/* Light Mode Contrast Overrides */
+.theme-light .text-purple-200,
+.theme-light .text-purple-300,
+.theme-light .text-purple-300\/90,
+.theme-light .text-purple-400 {
+  color: #1e293b !important;
+}
+
+.theme-light .text-amber-300,
+.theme-light .text-amber-400\/90 {
+  color: #1e293b !important;
+}
+
+/* Light mode sidebar buttons - black text for ALL items (active & inactive) */
+.theme-light aside.w-56 button,
+.theme-light aside.w-56 button span,
+.theme-light aside.w-56 button div {
+  color: #0f172a !important;
+}
+
+/* Light mode detail tag buttons: black text when active */
+.theme-light .grid-cols-6 button[class*="bg-violet-100"],
+.theme-light .grid-cols-6 button[class*="bg-cyan-100"],
+.theme-light .grid-cols-6 button[class*="bg-emerald-100"] {
+  color: #0f172a !important;
+}
+
+/* 8. Light Mode Modals & Popups */
+.theme-light .fixed.inset-0.bg-black\/80,
+.theme-light .fixed.inset-0.bg-black\/70,
+.theme-light [class*="bg-black/"] {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(8px);
+}
+
+.theme-light [class*="bg-slate-950"][class*="rounded"],
+.theme-light [class*="bg-slate-900"][class*="rounded"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+}
+
+/* 9. Light Mode Detail Panel Tabs & Cards */
+.theme-light [class*="bg-slate-950/20"],
+.theme-light [class*="bg-slate-950/30"],
+.theme-light [class*="bg-slate-950/40"],
+.theme-light [class*="bg-slate-950/60"] {
+  background-color: #f8fafc !important;
+}
+
+.theme-light [class*="border-violet-500"][class*="text-violet-400"] {
+  border-color: #7c3aed !important;
+  color: #7c3aed !important;
+  background-color: #ffffff !important;
+}
+
+.theme-light pre,
+.theme-light code {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Attention pulse for the "new UEVR profiles" hint: 5 pulses per detection, then it rests */
+@keyframes vrmm-attention {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35); }
+}
+.vrmm-attention {
+  animation: vrmm-attention 1.2s ease-in-out 5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vrmm-attention { animation: none; }
+}
